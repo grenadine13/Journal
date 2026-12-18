@@ -173,6 +173,7 @@ details.card summary{cursor:pointer;min-height:28px}
           <button id="bk-save" class="btn" type="button">Faire une sauvegarde</button>
           <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">Restaurer un fichier<input id="bk-file" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" hidden></label>
         </div>
+        <div id="bk-ask" hidden style="margin-top:14px;padding:12px 14px;border-radius:12px;border:2px solid var(--acc)"><p class="q" style="margin:0"><b>Le fichier est-il enregistré?</b> (dans Fichiers ou envoyé par courriel)</p><div class="btns" style="margin-top:10px"><button id="bk-yes" class="btn" type="button">Oui, c'est enregistré</button><button id="bk-no" class="btn ghost" type="button">Non</button></div></div>
         <h3 style="margin-top:20px">Reprendre des réponses déjà notées</h3>
         <p class="q mut">Dans l'autre version du journal, touche «&nbsp;Copier le tableau&nbsp;», puis colle-le ici.</p>
         <textarea id="im-text" aria-label="Tableau à importer" placeholder="Coller le tableau ici"></textarea>
@@ -330,7 +331,7 @@ function chg(a,b,kind){
   const d=b-a,p=a>0?d/a*100:null,ad=Math.abs(d),ap=p==null?0:Math.abs(p);
   const lvl=ad<1?0:kind==='int'?1:ap>=50?3:(ap>=30||ad>=2)?2:1,dir=lvl?Math.sign(d):0;
   const txt=kind==='int'?(lvl?(d<0?'baisse cliniquement significative':'hausse cliniquement significative'):'sous le seuil de 1 point')
-    :(lvl?(d<0?['','amélioration minimale','amélioration modérée','amélioration marquée']:['','aggravation minimale','aggravation modérée','aggravation marquée'])[lvl]:'sous le seuil de 1 point');
+    :(lvl?(d<0?['','amélioration minimale','amélioration modérée','amélioration marquée']:['','aggravation minimale','aggravation modérée','aggravation marquée'])[lvl]:ad>=.8?(d<0?'baisse de 0,8 à 1 point : seuil endométriose atteint':'hausse de 0,8 à 1 point'):'sous le seuil de 0,8 point');
   return{d,p,lvl,dir,txt}}
 function coh(ci,cn){
   if(!ci||!cn)return null;const a=ci.dir,b=cn.dir;
@@ -413,7 +414,7 @@ function renderAnalyse(){
   h+='</article>';
   const wk=weeks(all[0],t);
   if(wk.length>1)h+=`<article class="card"><h2>Semaine par semaine</h2><div class="scroll"><table class="tbl"><thead><tr><th>Semaine du</th><th>Douleur moy.</th><th>Pic moy.</th><th>Jours ≥ 7</th><th>Gravité</th><th>Entrave</th><th>Soulag.</th></tr></thead><tbody>${wk.map(w=>`<tr><th>${esc(dm(w.s))}</th><td>${w.st.mean==null?'–':dec(w.st.mean)}</td><td>${w.st.peak==null?'–':dec(w.st.peak)}</td><td>${w.st.hi}</td><td>${w.st.sev==null?'–':dec(w.st.sev)}</td><td>${w.st.int==null?'–':dec(w.st.int)}</td><td>${w.st.rel==null?'–':Math.round(w.st.rel)+' %'}</td></tr>`).join('')}</tbody></table></div></article>`;
-  h+=`<details class="card"><summary><b>Seuils et méthode</b></summary><p class="q"><b>Ce qu’on compare :</b> la moyenne d’une période avec la moyenne d’une autre (avant et après une date, ou 1re et dernière semaine), jamais deux journées entre elles : d’un jour à l’autre, la douleur varie bien plus que ces seuils.</p><p class="q"><b>Exemple :</b> douleur moyenne de 4,0 la semaine avant l’arrêt du Slynd, puis de 3,0 les semaines suivantes : −1,0 point (−25 %), une amélioration minimale. À 2,0 : −2,0 points (−50 %), une amélioration marquée.</p><p class="q"><b>Les seuils :</b> moins de 1 point, la variation n’est pas retenue. 1 point = changement minimal; 30 % ou 2 points = modéré; 50 % = marqué (recommandations IMMPACT). Entrave BPI : 1 point. Le 0,8 vient d’essais en endométriose : c’est la baisse moyenne de la douleur pelvienne (sur 10) à partir de laquelle les patientes se disaient réellement améliorées. L’app retient 1 point, plus prudent avec des réponses en chiffres entiers et une semaine de données.</p><p class="q mut">Gravité BPI = moyenne des 4 items d’intensité; entrave BPI = moyenne des items A à G (au moins 4 répondus). Le formulaire ne note ni l’heure des prises ni l’activité : l’effet d’un médicament dans l’heure et l’effet rebond ne sont pas calculables. Les interprétations sont des pistes à discuter avec l’IPS, pas un diagnostic.</p></details>`;
+  h+=`<details class="card"><summary><b>Seuils et méthode</b></summary><p class="q"><b>Ce qu’on compare :</b> la moyenne d’une période avec la moyenne d’une autre (avant et après une date, ou 1re et dernière semaine), jamais deux journées entre elles : d’un jour à l’autre, la douleur varie bien plus que ces seuils.</p><p class="q"><b>Exemple :</b> douleur moyenne de 4,0 la semaine avant l’arrêt du Slynd, puis de 3,0 les semaines suivantes : −1,0 point (−25 %), une amélioration minimale. À 2,0 : −2,0 points (−50 %), une amélioration marquée.</p><p class="q"><b>Les seuils :</b> moins de 0,8 point, la variation n’est pas retenue; de 0,8 à 1 point, le seuil endométriose est atteint; 1 point = changement minimal; 30 % ou 2 points = modéré; 50 % = marqué (recommandations IMMPACT). Entrave BPI : 1 point. </p><p class="q"><b>Le 0,8, entre quoi et quoi :</b> entre la douleur moyenne de la période A et celle de la période B, soit la ligne « Douleur moyenne (horaire) » du tableau Avant/après, colonne Variation (B moins A). Exemple : A = 4,2 et B = 3,4 donnent \u22120,8. Dans des essais en endométriose, c’est à partir de cette baisse que les patientes se disaient réellement améliorées. L’app l’indique (« seuil endométriose atteint ») et parle d’amélioration minimale à partir de \u22121 point, plus prudent avec des réponses en chiffres entiers.</p><p class="q mut">Gravité BPI = moyenne des 4 items d’intensité; entrave BPI = moyenne des items A à G (au moins 4 répondus). Le formulaire ne note ni l’heure des prises ni l’activité : l’effet d’un médicament dans l’heure et l’effet rebond ne sont pas calculables. Les interprétations sont des pistes à discuter avec l’IPS, pas un diagnostic.</p></details>`;
   $('analyse').innerHTML=h}
 
 /* ---------- Navigation ---------- */
@@ -519,7 +520,7 @@ function synth(P,list,subline){
     for(const[l,x0,x1,x]of c.rows){const pct=l.includes('%');P.text(l,C2,b,8,{color:ink});P.text(x0==null?'–':pct?Math.round(x0)+' %':D(x0),C2+138,b,8,{align:'center',color:ink});P.text(x1==null?'–':pct?Math.round(x1)+' %':D(x1),C2+178,b,8,{align:'center',color:ink});
       if(x)P.text(`${sgn(x.d)} : ${x.txt}`,C2+204,b,7.5,{bold:x.lvl>0,color:x.dir<0?'#1f6f8b':x.dir>0?'#b93b37':mut});b+=12}
     if(c.coh)b+=para(C2,b+4,c.coh,8.5,{bold:true,color:ink})+2;const it=interp(pr,c);if(it)for(const x of it)b+=para(C2,b+4,x,7.8,{color:ink})+2}
-  b+=10;para(C2,b,'Seuils (moyenne de A comparée à celle de B) : moins de 1 point = non retenu; 1 point = minimal (endométriose : environ 0,8); 30 % ou 2 points = modéré; 50 % = marqué (IMMPACT). Entrave BPI : 1 point. Interprétations = pistes à discuter, pas un diagnostic.',7)}
+  b+=10;para(C2,b,'Seuils (moyenne de A comparée à celle de B) : moins de 0,8 point = non retenu; 0,8 à 1 point = seuil endométriose; 1 point = minimal; 30 % ou 2 points = modéré; 50 % = marqué (IMMPACT). Entrave BPI : 1 point. Interprétations = pistes à discuter, pas un diagnostic.',7)}
 function buildPDF(){
   const days=rangeDays(),P=pdfMake(),M=30,W=P.W,H=P.H,X0=M,TW=W-2*M;
   const TITLE='Échelle horaire de la douleur et impact fonctionnel de la douleur';
@@ -616,9 +617,19 @@ function importTable(t){
   return n}
 function importJson(o){if(!o||typeof o.days!=='object')return -1;let n=0;for(const[d,r]of Object.entries(o.days)){if(!/^\d{4}-\d\d-\d\d$/.test(d)||!r||typeof r!=='object')continue;S.days[d]=merge(S.days[d],{date:d,v:r.v||{},ts:r.ts||{},maj:r.maj||''});n++}return n}
 function afterImport(n){if(n>0){saveLocal();pill();bmsg(`${n} journée${n>1?'s':''} importée${n>1?'s':''}.`)}else bmsg(n<0?'Ce contenu ne vient pas du journal.':'Aucune réponse trouvée.')}
+const dl=(blob,name)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+const markBackup=()=>{S.lastBackup=new Date().toISOString();saveLocal();pill();$('bk-ask').hidden=true;bmsg('Sauvegarde notée.')};
 $('bk-save').addEventListener('click',async()=>{
-  const data=JSON.stringify({app:'journal-douleur',version:1,exported:new Date().toISOString(),days:S.days});
-  try{if(await deliver(`journal-douleur_sauvegarde_${today()}.json`,data,'json')){S.lastBackup=new Date().toISOString();saveLocal();pill();bmsg('Sauvegarde faite.')}else bmsg('Sauvegarde annulée.')}catch(e){bmsg('La sauvegarde n\u2019a pas pu être créée.')}});
+  const name=`journal-douleur_sauvegarde_${today()}.json`,blob=new Blob([JSON.stringify({app:'journal-douleur',version:1,exported:new Date().toISOString(),days:S.days})],{type:MIME.json});
+  try{
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare){const f=new File([blob],name,{type:MIME.json});
+      if(navigator.canShare({files:[f]})){$('bk-ask').hidden=false;bmsg('');
+        try{await navigator.share({files:[f],title:name});markBackup()}catch(e){if(!e||e.name!=='AbortError')dl(blob,name)}
+        return}}
+    dl(blob,name);markBackup()
+  }catch(e){bmsg('La sauvegarde n\u2019a pas pu être créée.')}});
+$('bk-yes').addEventListener('click',markBackup);
+$('bk-no').addEventListener('click',()=>{$('bk-ask').hidden=true;bmsg('Touche de nouveau « Faire une sauvegarde », puis « Enregistrer dans Fichiers ».')});
 $('bk-file').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;const t=await f.text();let n;try{n=importJson(JSON.parse(t))}catch(err){n=importTable(t)}afterImport(n)});
 $('im-go').addEventListener('click',()=>{const t=$('im-text').value;if(!t.trim()){bmsg('Colle d\u2019abord le tableau.');return}const n=importTable(t);afterImport(n);if(n>0)$('im-text').value=''});
 $('sync').addEventListener('click',()=>show('export'));
