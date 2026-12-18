@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Journal de la douleur</title>
+<meta name="theme-color" content="#7d1a38">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Douleur">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#140c10);--card:light-dark(#ffffff,#1d1218);--soft:light-dark(#f8eef1,#140c10);--ink:light-dark(#20141a,#f6edf0);--mut:light-dark(#6b5860,#b9a4ac);--line:light-dark(#e6d7dd,#3a2930);--band:#7d1a38;--acc:#f2c200;--rel:#1f6f8b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--band);z-index:20}
+.wrap{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+.band{background:var(--band);color:#fff;padding-top:env(safe-area-inset-top)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-top:20px}
+h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.015em}
+.sub{margin:6px 0 0;font-size:15px;color:#f3dbe2}
+.pill{border:0;color:#fff;flex:none;font-size:13px;font-weight:600;padding:6px 11px;border-radius:99px;background:rgba(255,255,255,.16);white-space:nowrap;margin-top:4px}
+.pill.warn{background:var(--acc);color:#20141a}
+.tabs{display:flex;gap:4px;padding-top:16px}
+.tab{flex:1;border:0;background:transparent;color:#fff;font-weight:600;font-size:16px;padding:12px 6px;border-radius:12px 12px 0 0;min-height:46px;opacity:.85}
+.tab[aria-selected=true]{background:var(--soft);color:var(--ink);opacity:1}
+.datebar{position:sticky;top:env(safe-area-inset-top);z-index:5;background:var(--soft);border-bottom:1px solid var(--line)}
+.dbar{display:flex;align-items:center;gap:8px;padding-block:8px}
+.nav{flex:none;width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:26px;line-height:1;padding:0}
+.nav:disabled{opacity:.3;cursor:default}
+.dlabel{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;font-weight:700;font-size:19px;line-height:1.2;cursor:pointer;text-align:center}
+.dlabel small{font-weight:500;font-size:13px;color:var(--mut)}
+.dlabel input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.prog{margin:10px 0 0;font-size:14px;color:var(--mut);text-align:center}
+.prog b{color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 14px;margin:14px 0}
+.card.banner{border:2px solid var(--acc)}
+h2{font-size:21px;line-height:1.2;margin:0 0 6px;font-weight:800}
+h3{font-size:16px;margin:0 0 6px;font-weight:700}
+.ch{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px}
+.q{margin:0 0 10px}
+.row{margin:14px 0 0}
+.rl{font-size:16px;margin-bottom:6px}
+.rl small{color:var(--mut);font-weight:500;font-size:13px}
+.scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px}
+.scale button{height:46px;padding:0;border:1px solid var(--line);background:var(--bg);border-radius:9px;font-weight:600;font-size:16px}
+.scale.pct button{font-size:12.5px}
+.scale button[aria-pressed=true]{background:var(--c);color:var(--ct);border-color:var(--c);font-weight:800;box-shadow:0 0 0 2px var(--ink)}
+.anch{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);margin-top:5px}
+.anch span:last-child{text-align:right}
+.legend{font-size:13px;color:var(--mut);margin:12px 0 0}
+.item{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0;padding-top:0}
+.src{font-size:13px;color:var(--mut);margin:16px 0 0;text-align:right}
+.mut{color:var(--mut)}
+select{min-height:44px;font-size:16px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.freq{font-size:14px;color:var(--mut);display:flex;align-items:center;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.chip{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.chip[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+textarea,input[type=text],input[type=date]{width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+textarea{min-height:90px;resize:vertical}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--band);background:var(--band);color:#fff;font-weight:700}
+.btn.ghost{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label.f{display:block;font-size:14px;font-weight:600;margin-top:12px}
+label.f input{margin-top:4px;font-weight:400}
+.help{font-size:14px;color:var(--mut);margin:18px 0 40px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 4px}
+.fig b{display:block;font-size:clamp(28px,7vw,40px);line-height:1.05;font-weight:800}
+.fig span{font-size:13px;color:var(--mut);display:block;margin-top:4px}
+.scroll{overflow-x:auto}
+.heat{border-collapse:separate;border-spacing:3px;margin-top:8px}
+.heat th{font-weight:600;color:var(--mut);font-size:12px;text-align:center;padding:0 0 2px;line-height:1.15}
+.heat th.rh{text-align:left;position:sticky;left:0;z-index:1;background:var(--card);padding-right:8px;white-space:nowrap;color:var(--ink);font-size:13px}
+.heat td{padding:0}
+.heat td button{width:30px;height:34px;border-radius:7px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:13px;padding:0;display:block}
+.heat td button.v{background:var(--c);color:var(--ct);border-color:var(--c)}
+.heat th.td{color:var(--ink);font-weight:800}
+.heat tr.gap th,.heat tr.gap td{padding-top:8px}
+.days{list-style:none;margin:6px 0 0;padding:0}
+.days li{border-top:1px solid var(--line)}
+.days button{display:block;width:100%;text-align:left;background:none;border:0;padding:12px 2px;min-height:44px}
+.days b{display:block}
+.days span{display:block;font-size:14px;color:var(--mut)}
+.scaleleg{display:flex;gap:3px;margin-top:10px;align-items:center;font-size:12px;color:var(--mut);flex-wrap:wrap}
+.scaleleg i{display:inline-grid;place-items:center;width:22px;height:20px;border-radius:5px;font-style:normal;font-weight:700;font-size:11px}
+#ex-fallback{min-height:140px;font-size:13px;margin-top:12px;font-family:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-reduced-motion:no-preference){.scale button{transition:background-color .12s,box-shadow .12s}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap top">
+    <div>
+      <h1>Journal de la douleur</h1>
+      <p class="sub">Échelle horaire de la douleur et impact fonctionnel de la douleur</p>
+    </div>
+    <button id="sync" class="pill" type="button">Sur cet appareil</button>
+  </div>
+  <nav class="wrap tabs" role="tablist" aria-label="Sections">
+    <button id="t-jour" class="tab" role="tab" data-view="jour" aria-selected="true">Journal</button>
+    <button id="t-apercu" class="tab" role="tab" data-view="apercu" aria-selected="false">Aperçu</button>
+    <button id="t-export" class="tab" role="tab" data-view="export" aria-selected="false">Exporter</button>
+  </nav>
+</header>
+
+<main>
+  <section id="v-jour">
+    <div class="datebar"><div class="wrap dbar">
+      <button id="prev" class="nav" type="button" aria-label="Jour précédent">‹</button>
+      <label class="dlabel" id="dlabel"><span id="dtxt"></span><small id="dsub"></small><input id="dpick" type="date" aria-label="Choisir une date"></label>
+      <button id="next" class="nav" type="button" aria-label="Jour suivant">›</button>
+    </div></div>
+    <div class="wrap">
+      <p class="prog" id="prog"></p>
+      <div id="form"></div>
+      <p class="help">Un toucher sur un chiffre enregistre la réponse; un second toucher sur le même chiffre l'efface. Les réponses restent sur cet appareil : rien n'est envoyé ailleurs. Supprimer l'icône de l'écran d'accueil efface aussi les réponses; une sauvegarde par semaine (onglet Exporter) les protège.</p>
+    </div>
+  </section>
+
+  <section id="v-apercu" hidden>
+    <div class="wrap" id="apercu"></div>
+  </section>
+
+  <section id="v-export" hidden>
+    <div class="wrap">
+      <article class="card">
+        <h2>Exporter pour l'IPS</h2>
+        <p class="q">Le PDF reprend, jour par jour, les mêmes questions et les mêmes échelles que le formulaire papier, avec tes notes. Le tableau s'ouvre dans Excel ou Numbers.</p>
+        <div class="grid2">
+          <label class="f">Du<input id="ex-from" type="date"></label>
+          <label class="f">Au<input id="ex-to" type="date"></label>
+        </div>
+        <label class="f">Nom inscrit sur le rapport (facultatif)<input id="ex-name" type="text" autocomplete="name"></label>
+        <div class="btns">
+          <button id="ex-pdf" class="btn" type="button">Télécharger le PDF</button>
+          <button id="ex-csv" class="btn ghost" type="button">Tableau (CSV)</button>
+          <button id="ex-copy" class="btn ghost" type="button">Copier le tableau</button>
+        </div>
+        <p id="ex-msg" class="mut" role="status"></p>
+        <textarea id="ex-fallback" readonly hidden aria-label="Tableau à copier"></textarea>
+      </article>
+      <article class="card">
+        <h2>Sauvegarde</h2>
+        <p class="q">Les réponses ne sont gardées que sur cet appareil. Une sauvegarde par semaine, envoyée par courriel ou dans Fichiers, permet de tout récupérer.</p>
+        <p class="mut" id="bk-state"></p>
+        <div class="btns">
+          <button id="bk-save" class="btn" type="button">Faire une sauvegarde</button>
+          <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">Restaurer un fichier<input id="bk-file" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" hidden></label>
+        </div>
+        <h3 style="margin-top:20px">Reprendre des réponses déjà notées</h3>
+        <p class="q mut">Dans l'autre version du journal, touche «&nbsp;Copier le tableau&nbsp;», puis colle-le ici.</p>
+        <textarea id="im-text" aria-label="Tableau à importer" placeholder="Coller le tableau ici"></textarea>
+        <div class="btns"><button id="im-go" class="btn ghost" type="button">Importer</button></div>
+        <p id="bk-msg" class="mut" role="status"></p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+/* ---------- Données de référence (formulaire de l'IPS, mot pour mot) ---------- */
+const COL=['#e6eee4','#f6eec4','#f8e095','#f7cd66','#f2b545','#ec983a','#e07836','#cf5935','#b93b37','#9a2738','#7d1a38'];
+const CT=i=>i>=6?'#ffffff':'#20141a';
+const HOR=[['am','AM'],['pm','PM'],['soir','Soir'],['nuit','Nuit']];
+const INT=[
+  ['pire','Veuillez évaluer votre douleur en encerclant le chiffre correspondant le mieux à la <b>PIRE</b> douleur que vous ayez ressentie au cours de la dernière semaine.','Pire'],
+  ['moins','Veuillez évaluer votre douleur en encerclant le chiffre correspondant le mieux à la douleur la <b>MOINS INTENSE</b> que vous ayez ressentie au cours de la dernière semaine.','Moins intense'],
+  ['moyenne','Veuillez évaluer votre douleur en encerclant le chiffre correspondant le mieux à la douleur que vous ressentez <b>EN MOYENNE</b>.','En moyenne'],
+  ['maintenant','Veuillez évaluer votre douleur en encerclant le chiffre correspondant le mieux à la douleur que vous ressentez <b>EN CE MOMENT</b>.','En ce moment']];
+const ENT=[['A','Activité générale'],['B','Humeur'],['C','Capacité de marcher'],['D','Travail (y compris votre emploi et les travaux ménagers)'],['E','Relations interpersonnelles'],['F','Sommeil'],['G','Joie de vivre']];
+const BK=['pire','moins','moyenne','maintenant','soulagement','A','B','C','D','E','F','G'];
+const TAGS=['Saignement','Spotting','Naproxène','Tylenol'];
+const WD=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+
+/* ---------- Dates locales ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(s,k)=>{const d=pd(s);d.setDate(d.getDate()+k);return ds(d)};
+const today=()=>ds(new Date());
+const fmt=(d,o)=>pd(d).toLocaleDateString('fr-CA',o);
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const longD=d=>cap(fmt(d,{weekday:'long',day:'numeric',month:'long'}));
+const fullD=d=>fmt(d,{day:'numeric',month:'long',year:'numeric'});
+const dm=d=>fmt(d,{day:'numeric',month:'short'});
+const shortD=d=>fmt(d,{weekday:'short',day:'numeric',month:'short'});
+const nuitDe=d=>{const a=pd(d),b=pd(add(d,1));return a.getMonth()===b.getMonth()?`du ${a.getDate()} au ${dm(add(d,1))}`:`du ${dm(d)} au ${dm(add(d,1))}`};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const dec=x=>x==null?'':x.toFixed(1).replace('.',',');
+
+/* ---------- État ---------- */
+const LS='journalDouleur.v1';
+const S={days:{},cur:today(),view:'jour',freq:'jour',force:null,name:'',lastBackup:''};
+const $=i=>document.getElementById(i);
+try{const o=JSON.parse(localStorage.getItem(LS)||'{}');S.days=o.days&&typeof o.days==='object'?o.days:{};S.freq=o.freq??'jour';S.name=o.name||'';S.lastBackup=o.lastBackup||''}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({days:S.days,freq:S.freq,name:S.name,lastBackup:S.lastBackup}))}catch(e){}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const num=x=>typeof x==='number'&&isFinite(x)?x:null;
+const val=(e,k)=>num(e?.v?.[k]);
+const tagsOf=e=>Array.isArray(e?.v?.tags)?e.v.tags.filter(t=>typeof t==='string'):[];
+const noteOf=e=>typeof e?.v?.note==='string'?e.v.note:'';
+const filled=e=>!!e&&([...HOR.map(h=>h[0]),...BK].some(k=>val(e,k)!=null)||tagsOf(e).length>0||noteOf(e).trim()!=='');
+const hasB=e=>BK.some(k=>val(e,k)!=null);
+const sev=e=>{const a=INT.map(i=>val(e,i[0]));return a.every(x=>x!=null)?a.reduce((s,x)=>s+x,0)/4:null};
+const interf=e=>{const a=ENT.map(i=>val(e,i[0])).filter(x=>x!=null);return a.length>=4?a.reduce((s,x)=>s+x,0)/a.length:null};
+const entry=d=>S.days[d]||(S.days[d]={date:d,v:{},ts:{},maj:''});
+function setVal(d,k,v){const e=entry(d),t=new Date().toISOString();e.v[k]=v;e.ts[k]=t;e.maj=t;saveLocal();pill()}
+
+/* ---------- Fusion et sauvegarde ---------- */
+const canon=o=>JSON.stringify(o,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort((a,b)=>a[0]<b[0]?-1:1)):x);
+function merge(a,b){
+  if(!a)return clone(b);if(!b)return clone(a);
+  const m={date:a.date||b.date,v:{},ts:{},maj:(a.maj||'')>(b.maj||'')?a.maj:(b.maj||'')};
+  for(const k of new Set([...Object.keys(a.ts||{}),...Object.keys(b.ts||{})])){const ta=a.ts?.[k]||'',tb=b.ts?.[k]||'',s=tb>ta?b:a;m.ts[k]=s.ts[k];m.v[k]=s.v?.[k]??null}
+  return m}
+function pill(){
+  const el=$('sync'),has=Object.values(S.days).some(filled),lb=S.lastBackup;let t,w=false;
+  if(!has)t='Sur cet appareil';
+  else if(!lb){t='Aucune sauvegarde';w=true}
+  else{const n=Math.floor((Date.now()-Date.parse(lb))/864e5);t=n<1?'Sauvegardé aujourd\u2019hui':`Sauvegarde : il y a ${n} j`;w=n>=7}
+  el.textContent=t;el.classList.toggle('warn',w);
+  const b=$('bk-state');if(b)b.textContent=lb?`Dernière sauvegarde : ${fullD(ds(new Date(lb)))}.`:'Aucune sauvegarde pour l\u2019instant.'}
+
+/* ---------- Gabarits ---------- */
+function scale(k,d,pct){
+  const vals=pct?[0,10,20,30,40,50,60,70,80,90,100]:[0,1,2,3,4,5,6,7,8,9,10];
+  return `<div class="scale${pct?' pct':''}" data-k="${k}" data-d="${d}">${vals.map((v,i)=>`<button type="button" data-v="${v}" aria-pressed="false" aria-label="${v}${pct?' %':''}" style="--c:${pct?'var(--rel)':COL[i]};--ct:${pct||i>=6?'#fff':'#20141a'}">${v}</button>`).join('')}</div>`}
+const anch=(a,b)=>`<div class="anch"><span>${a}</span><span>${b}</span></div>`;
+function nextBilan(d){let x=d;for(let i=0;i<7;i++){if(pd(x).getDay()===+S.freq)return x;x=add(x,1)}return d}
+
+function renderForm(){
+  const d=S.cur,e=S.days[d],t=today();
+  $('dtxt').textContent=longD(d);
+  $('dsub').textContent=d===t?"Aujourd'hui":d===add(t,-1)?'Hier':fmt(d,{year:'numeric'});
+  $('dpick').value=d;$('dpick').max=t;$('next').disabled=d>=t;
+  let h='';
+  if(d===t&&new Date().getHours()<14&&val(S.days[add(t,-1)],'nuit')==null){
+    const y=add(t,-1);
+    h+=`<article class="card banner"><h3>Nuit ${nuitDe(y)}</h3><p class="q mut">Pas encore notée.</p>${scale('nuit',y)}${anch('Aucune douleur','Pire douleur possible')}</article>`}
+  h+=`<article class="card"><h2>Horaire de la douleur</h2><p class="q">Indiquez l'intensité de votre douleur en général selon le moment de la journée.</p>`;
+  for(const[k,l]of HOR)h+=`<div class="row"><div class="rl"><b>${l}</b>${k==='nuit'?` <small>(nuit ${nuitDe(d)})</small>`:''}</div>${scale(k,d)}</div>`;
+  h+=`<p class="legend">0 = Aucune douleur · 10 = Pire douleur possible</p></article>`;
+  const show=S.freq==='jour'||pd(d).getDay()===+S.freq||hasB(e)||S.force===d;
+  h+=`<article class="card"><div class="ch"><h2>Intensité, soulagement et entrave</h2><label class="freq">À remplir <select id="freq" aria-label="Fréquence du questionnaire"><option value="jour">chaque jour</option>${[1,2,3,4,5,6,0].map(i=>`<option value="${i}">le ${WD[i]}</option>`).join('')}</select></label></div>`;
+  if(!show){const n=nextBilan(d);h+=`<p class="q mut">Prochain questionnaire : <b>${esc(longD(n))}</b>.</p><button type="button" class="btn ghost" id="force">Le remplir aujourd'hui quand même</button></article>`}
+  else{
+    for(const[k,q]of INT)h+=`<div class="item"><p class="q">${q}</p>${scale(k,d)}${anch('Aucune douleur','Pire douleur possible')}</div>`;
+    h+=`<div class="item"><p class="q">Au cours de la dernière semaine, dans quelle mesure vos traitements ou vos médicaments contre la douleur vous ont-ils procuré un soulagement? Veuillez encercler le pourcentage correspondant le mieux au <b>SOULAGEMENT</b> que vous avez obtenu.</p>${scale('soulagement',d,true)}${anch('Aucun soulagement','Soulagement complet')}</div>`;
+    h+=`<div class="item"><p class="q">Encerclez le chiffre indiquant à quel point la douleur a entravé différents aspects de votre vie au cours de la dernière semaine.</p>`;
+    for(const[k,l]of ENT)h+=`<div class="row"><div class="rl"><b>${k}. ${l}</b></div>${scale(k,d)}${anch('Aucune entrave','Entrave complète')}</div>`;
+    h+=`</div><p class="src">Pain Research Group, MD Anderson Cancer Center, 1997</p></article>`}
+  h+=`<article class="card"><h2>Notes <span class="mut" style="font-weight:500;font-size:15px">(facultatif)</span></h2><div class="chips">${TAGS.map(t=>`<button type="button" class="chip" data-tag="${t}" aria-pressed="false">${t}</button>`).join('')}</div><textarea id="note" aria-label="Notes de la journée" placeholder="Médicaments, saignements, événements de la journée…"></textarea></article>`;
+  $('form').innerHTML=h;
+  $('freq').value=S.freq;
+  patch()}
+
+function patch(){
+  document.querySelectorAll('#form .scale').forEach(s=>{const v=val(S.days[s.dataset.d],s.dataset.k);s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(v!=null&&+b.dataset.v===v)))});
+  const e=S.days[S.cur],tg=tagsOf(e);
+  document.querySelectorAll('#form .chip').forEach(c=>c.setAttribute('aria-pressed',String(tg.includes(c.dataset.tag))));
+  const n=$('note');if(n&&document.activeElement!==n)n.value=noteOf(e);
+  const hn=HOR.filter(h=>val(e,h[0])!=null).length,bn=BK.filter(k=>val(e,k)!=null).length;
+  $('prog').innerHTML=`Horaire <b>${hn}/4</b> · Questionnaire <b>${bn}/12</b>`}
+
+/* ---------- Aperçu ---------- */
+function renderApercu(){
+  const t=today(),list=Object.keys(S.days).filter(d=>filled(S.days[d])&&d<=t).sort();
+  let start=add(t,-13);if(list[0]&&list[0]<start)start=list[0];
+  const days=[];for(let d=start;d<=t;d=add(d,1))days.push(d);
+  const hv=[];let hi=0;for(const d of list)for(const[k]of HOR){const v=val(S.days[d],k);if(v!=null){hv.push(v);if(v>=7)hi++}}
+  const mean=hv.length?hv.reduce((a,b)=>a+b,0)/hv.length:null;
+  const rows=[['AM',e=>val(e,'am')],['PM',e=>val(e,'pm')],['Soir',e=>val(e,'soir')],['Nuit',e=>val(e,'nuit')],null,['En moyenne',e=>val(e,'moyenne')],['Entrave',interf]];
+  let h=`<article class="card"><h2>${mean!=null?`Douleur moyenne de ${dec(mean)} sur 10 depuis le ${esc(fullD(list[0]))}`:'Aucune journée notée pour l\u2019instant'}</h2>`;
+  h+=`<div class="figs"><div class="fig"><b>${list.length}</b><span>jours notés</span></div><div class="fig"><b>${mean==null?'–':dec(mean)}</b><span>moyenne de l'horaire (0-10)</span></div><div class="fig"><b>${hi}</b><span>moments à 7 ou plus</span></div></div></article>`;
+  h+=`<article class="card"><h2>Jour par jour</h2><p class="q mut">Touchez une case pour ouvrir la journée.</p><div class="scroll" id="hs"><table class="heat"><thead><tr><th class="rh"></th>${days.map(d=>{const x=pd(d);return `<th class="${d===t?'td':''}">${x.getDate()===1||d===start?esc(fmt(d,{month:'short'}))+'<br>':''}${x.getDate()}</th>`}).join('')}</tr></thead><tbody>`;
+  for(const r of rows){
+    if(!r){h+=`<tr class="gap"><th class="rh mut" style="font-size:12px;color:var(--mut)">Questionnaire</th>${days.map(()=>'<td></td>').join('')}</tr>`;continue}
+    h+=`<tr><th class="rh">${r[0]}</th>${days.map(d=>{const v=r[1](S.days[d]);if(v==null)return `<td><button type="button" data-open="${d}" aria-label="${esc(longD(d))}, ${r[0]} : vide"></button></td>`;const i=Math.round(v);return `<td><button type="button" class="v" data-open="${d}" style="--c:${COL[i]};--ct:${CT(i)}" aria-label="${esc(longD(d))}, ${r[0]} : ${dec(v)}">${Number.isInteger(v)?v:dec(v)}</button></td>`}).join('')}</tr>`}
+  h+=`</tbody></table></div><div class="scaleleg">0${COL.map((c,i)=>`<i style="background:${c};color:${CT(i)}">${i}</i>`).join('')}10</div><p class="legend">« Entrave » = moyenne des items A à G (au moins 4 répondus).</p></article>`;
+  if(list.length){h+=`<article class="card"><h2>Journées</h2><ul class="days">${list.slice().reverse().map(d=>{const e=S.days[d];const hs=HOR.map(([k,l])=>`${l} ${val(e,k)??'–'}`).join(' · ');const nt=[tagsOf(e).join(', '),noteOf(e).trim()].filter(Boolean).join(' — ');return `<li><button type="button" data-open="${d}"><b>${esc(longD(d))}</b><span>${hs}${hasB(e)?` · questionnaire ${BK.filter(k=>val(e,k)!=null).length}/12`:''}</span>${nt?`<span>${esc(nt.length>140?nt.slice(0,140)+'…':nt)}</span>`:''}</button></li>`}).join('')}</ul></article>`}
+  $('apercu').innerHTML=h;
+  const hs=$('hs');if(hs)hs.scrollLeft=hs.scrollWidth}
+
+/* ---------- Navigation ---------- */
+function show(v){
+  S.view=v;for(const x of['jour','apercu','export']){$('v-'+x).hidden=x!==v;$('t-'+x).setAttribute('aria-selected',String(x===v))}
+  if(v==='jour')renderForm();else if(v==='apercu')renderApercu();else initExport()}
+function go(d){S.cur=d>today()?today():d;S.force=null;renderForm();if(S.view!=='jour')show('jour');scrollTo({top:0})}
+function refresh(){if(S.view==='jour'){if(document.activeElement?.id==='note')patch();else renderForm()}else if(S.view==='apercu')renderApercu()}
+
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)show(b.dataset.view)});
+$('prev').addEventListener('click',()=>go(add(S.cur,-1)));
+$('next').addEventListener('click',()=>go(add(S.cur,1)));
+$('dpick').addEventListener('change',e=>{if(/^\d{4}-\d\d-\d\d$/.test(e.target.value))go(e.target.value)});
+$('dlabel').addEventListener('click',()=>{try{$('dpick').showPicker()}catch(e){}});
+$('apercu').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)go(b.dataset.open)});
+$('form').addEventListener('click',e=>{
+  const b=e.target.closest('.scale button');
+  if(b){const s=b.parentElement,d=s.dataset.d,k=s.dataset.k,v=+b.dataset.v;setVal(d,k,val(S.days[d],k)===v?null:v);patch();return}
+  const c=e.target.closest('.chip');
+  if(c){const tg=tagsOf(S.days[S.cur]),t=c.dataset.tag;setVal(S.cur,'tags',tg.includes(t)?tg.filter(x=>x!==t):[...tg,t]);patch();return}
+  if(e.target.id==='force'){S.force=S.cur;renderForm()}});
+$('form').addEventListener('change',e=>{if(e.target.id==='freq'){S.freq=e.target.value;saveLocal();renderForm()}});
+let nt=null;
+$('form').addEventListener('input',e=>{if(e.target.id!=='note')return;const d=S.cur,v=e.target.value;clearTimeout(nt);nt=setTimeout(()=>{if(noteOf(S.days[d])!==v)setVal(d,'note',v)},700)});
+$('form').addEventListener('focusout',e=>{if(e.target.id!=='note')return;clearTimeout(nt);const v=e.target.value;if(noteOf(S.days[S.cur])!==v)setVal(S.cur,'note',v)});
+
+/* ---------- Export : tableau ---------- */
+const HEAD=['Date','AM','PM','Soir','Nuit','Pire (dernière semaine)','Moins intense (dernière semaine)','En moyenne','En ce moment','Heure de « en ce moment »','Soulagement (%)',...ENT.map(([k,l])=>`${k}. ${l}`),'Gravité BPI (moyenne des 4 items)','Entrave BPI (moyenne A-G)','Repères','Notes'];
+function rangeDays(){let f=$('ex-from').value,t=$('ex-to').value;if(!f||!t)return[];if(f>t)[f,t]=[t,f];const a=[];for(let d=f;d<=t&&a.length<400;d=add(d,1))a.push(d);return a}
+function tableRows(decSep){
+  const D=x=>x==null?'':decSep===','?dec(x):x.toFixed(1);
+  return rangeDays().map(d=>{const e=S.days[d];const tm=e?.ts?.maintenant&&val(e,'maintenant')!=null?new Date(e.ts.maintenant).toLocaleTimeString('fr-CA',{hour:'2-digit',minute:'2-digit'}):'';
+    return[d,...HOR.map(h=>val(e,h[0])),...INT.map(i=>val(e,i[0])),tm,val(e,'soulagement'),...ENT.map(i=>val(e,i[0])),D(sev(e)),D(interf(e)),tagsOf(e).join(', '),noteOf(e).replace(/\s*\n\s*/g,' ').trim()].map(x=>x==null?'':String(x))})}
+function csv(){const q=s=>/[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;return '\ufeff'+[HEAD,...tableRows(',')].map(r=>r.map(q).join(';')).join('\r\n')+'\r\n'}
+function tsv(){return[HEAD,...tableRows(',')].map(r=>r.map(s=>s.replace(/\t/g,' ')).join('\t')).join('\n')}
+
+/* ---------- Export : PDF (Helvetica, format Lettre paysage) ---------- */
+const cx=document.createElement('canvas').getContext('2d');
+const tw=(s,size,bold)=>{cx.font=`${bold?'bold ':''}100px Helvetica, Arial, "Liberation Sans", sans-serif`;return cx.measureText(String(s)).width*size/100};
+const CP={0x2019:0x92,0x2018:0x91,0x201C:0x93,0x201D:0x94,0x2013:0x96,0x2014:0x97,0x2026:0x85,0x153:0x9C,0x152:0x8C,0x20AC:0x80,0x2022:0x95,0x202F:0xA0,0x2009:0x20};
+function pstr(s){let o='';for(const ch of String(s)){let c=ch.codePointAt(0);if(!((c>=32&&c<127)||(c>=160&&c<256)))c=CP[c]??(c===9||c===10||c===13?32:63);const x=String.fromCharCode(c);o+=x==='('||x===')'||x==='\\'?'\\'+x:x}return o}
+function pdfMake(){
+  const W=792,H=612,pages=[];let c=null;
+  const n=x=>String(Math.round(x*100)/100);
+  const rgb=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(3)).join(' ');
+  return{W,H,
+    add(){c=[];pages.push(c)},on(i){c=pages[i]},get count(){return pages.length},
+    rect(x,y,w,h,fill,stroke){if(fill)c.push(rgb(fill)+' rg');if(stroke)c.push(rgb(stroke)+' RG 0.5 w');c.push(`${n(x)} ${n(H-y-h)} ${n(w)} ${n(h)} re ${fill&&stroke?'B':fill?'f':'S'}`)},
+    line(x1,y1,x2,y2,color,lw){c.push(`${rgb(color||'#000000')} RG ${n(lw||.5)} w ${n(x1)} ${n(H-y1)} m ${n(x2)} ${n(H-y2)} l S`)},
+    text(s,x,y,size,o={}){s=String(s);const w=tw(s,size,o.bold);if(o.align==='center')x-=w/2;else if(o.align==='right')x-=w;c.push(`BT /${o.bold?'F2':'F1'} ${n(size)} Tf ${rgb(o.color||'#000000')} rg ${n(x)} ${n(H-y)} Td (${pstr(s)}) Tj ET`)},
+    bytes(title){
+      let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const off=[];const np=pages.length;
+      const obj=(i,b)=>{off[i]=out.length;out+=`${i} 0 obj\n${b}\nendobj\n`};
+      obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+      obj(2,`<< /Type /Pages /Kids [${pages.map((_,i)=>`${6+2*i} 0 R`).join(' ')}] /Count ${np} >>`);
+      obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+      obj(4,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+      obj(5,`<< /Title (${pstr(title)}) /Producer (Journal de la douleur) >>`);
+      pages.forEach((ops,i)=>{const s=ops.join('\n');obj(6+2*i,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${7+2*i} 0 R >>`);obj(7+2*i,`<< /Length ${s.length} >>\nstream\n${s}\nendstream`)});
+      const N=6+2*np,xr=out.length;
+      out+=`xref\n0 ${N}\n0000000000 65535 f \n`;for(let i=1;i<N;i++)out+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+      out+=`trailer\n<< /Size ${N} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+      const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return u}}}
+function wrap(s,w,size,bold){const out=[];for(const para of String(s).split('\n')){let line='';for(const word of para.split(/\s+/).filter(Boolean)){const t=line?line+' '+word:word;if(tw(t,size,bold)<=w){line=t;continue}if(line)out.push(line);line=word;while(tw(line,size,bold)>w&&line.length>1){let k=line.length;while(k>1&&tw(line.slice(0,k),size,bold)>w)k--;out.push(line.slice(0,k));line=line.slice(k)}}if(line)out.push(line)}return out}
+function buildPDF(){
+  const days=rangeDays(),P=pdfMake(),M=30,W=P.W,H=P.H,X0=M,TW=W-2*M;
+  const TITLE='Échelle horaire de la douleur et impact fonctionnel de la douleur';
+  const C=[{k:'date',l:'Date',w:62,al:'l'},...HOR.map(([k,l])=>({k,l,w:25,g:'Horaire de la douleur',p:1})),
+    {k:'pire',l:'Pire',w:28,g:'Intensité',p:1},{k:'moins',l:'Moins',w:30,g:'Intensité',p:1},{k:'moyenne',l:'Moy.',w:28,g:'Intensité',p:1},{k:'maintenant',l:'Maint.',w:32,g:'Intensité',p:1},
+    {k:'soulagement',l:'%',w:34,g:'Soulag.'},...ENT.map(([k])=>({k,l:k,w:21,g:'Entrave',p:1})),
+    {k:'sev',l:'Gravité',w:38,g:'Scores BPI',p:1,f:sev},{k:'int',l:'Entrave',w:38,g:'Scores BPI',p:1,f:interf},{k:'notes',l:'Notes',al:'l'}];
+  C.at(-1).w=TW-C.slice(0,-1).reduce((s,c)=>s+c.w,0);
+  const used=days.filter(d=>filled(S.days[d])),hv=[],sv=[],iv=[];
+  for(const d of used){const e=S.days[d];for(const[k]of HOR){const v=val(e,k);if(v!=null)hv.push(v)}const a=sev(e),b=interf(e);if(a!=null)sv.push(a);if(b!=null)iv.push(b)}
+  const avg=a=>a.length?dec(a.reduce((s,x)=>s+x,0)/a.length):'–';
+  let y;
+  const thead=()=>{let x=X0;const gs=[];for(const c of C){const g=gs.at(-1);if(c.g&&g&&g.g===c.g)g.w+=c.w;else gs.push({g:c.g,x,w:c.w});x+=c.w}
+    for(const g of gs)if(g.g){P.rect(g.x,y,g.w,13,'#f3e6ea');P.text(g.g,g.x+g.w/2,y+9.3,7,{bold:true,align:'center',color:'#5a1229'})}
+    y+=13;x=X0;P.rect(X0,y,TW,14,'#7d1a38');for(const c of C){P.text(c.l,c.al==='l'?x+4:x+c.w/2,y+9.7,7.5,{bold:true,color:'#ffffff',align:c.al==='l'?'left':'center'});x+=c.w}y+=14};
+  const page=first=>{P.add();y=M;
+    if(first){P.text(TITLE,X0,y+13,15,{bold:true,color:'#20141a'});y+=30;
+      P.text(`Journal du ${days.length?fullD(days[0]):''} au ${days.length?fullD(days.at(-1)):''}${S.name.trim()?' · '+S.name.trim():''} · Généré le ${fullD(today())}`,X0,y,9,{color:'#444444'});y+=13;
+      P.text(`Jours avec au moins une réponse : ${used.length} sur ${days.length} · Moyenne de l'horaire : ${avg(hv)} · Gravité BPI moyenne : ${avg(sv)} · Entrave BPI moyenne : ${avg(iv)}`,X0,y,9,{color:'#444444'});y+=12}
+    else{P.text(TITLE+' (suite)',X0,y+10,10,{bold:true,color:'#20141a'});y+=20}
+    thead()};
+  page(true);
+  const bounds=[];{let x=X0;let g0=null;for(const c of C){if(c.g!==g0&&x>X0)bounds.push(x);g0=c.g;x+=c.w}}
+  for(const d of days){const e=S.days[d];
+    const nt=[tagsOf(e).join(', '),noteOf(e).trim()].filter(Boolean).join(' — ');
+    let ln=nt?wrap(nt,C.at(-1).w-8,7):[];if(ln.length>3){ln=ln.slice(0,3);ln[2]=ln[2].replace(/.{0,2}$/,'…')}
+    const rh=Math.max(15,ln.length*8.4+6);
+    if(y+rh>H-M-14)page(false);
+    let x=X0;
+    for(const c of C){
+      if(c.k==='date')P.text(cap(shortD(d)),x+4,y+rh/2+2.6,7.5,{color:'#20141a',bold:pd(d).getDay()===1});
+      else if(c.k==='notes')ln.forEach((l,i)=>P.text(l,x+4,y+9.5+i*8.4,7,{color:'#20141a'}));
+      else{const v=c.f?c.f(e):val(e,c.k);if(v!=null){if(c.p){const i=Math.max(0,Math.min(10,Math.round(v)));P.rect(x+.6,y+.6,c.w-1.2,rh-1.2,COL[i]);P.text(c.f?dec(v):v,x+c.w/2,y+rh/2+2.8,8,{bold:true,align:'center',color:CT(i)})}else P.text(v,x+c.w/2,y+rh/2+2.8,8,{bold:true,align:'center',color:'#1f6f8b'})}}
+      x+=c.w}
+    for(const bx of bounds)P.line(bx,y,bx,y+rh,'#cccccc',.4);
+    P.line(X0,y+rh,X0+TW,y+rh,'#dddddd',.4);y+=rh}
+  const leg=[
+    ['Horaire de la douleur','« Indiquez l\u2019intensité de votre douleur en général selon le moment de la journée. » 0 = aucune douleur, 10 = pire douleur possible. La colonne Nuit correspond à la nuit qui suit la date de la ligne.'],
+    ['Intensité','Pire et moins intense douleur ressenties au cours de la dernière semaine; douleur ressentie en moyenne; douleur ressentie en ce moment (0 = aucune douleur, 10 = pire douleur possible).'],
+    ['Soulagement','Soulagement procuré par les traitements ou les médicaments contre la douleur au cours de la dernière semaine (0 % = aucun soulagement, 100 % = soulagement complet).'],
+    ['Entrave','À quel point la douleur a entravé, au cours de la dernière semaine (0 = aucune entrave, 10 = entrave complète) : A. Activité générale · B. Humeur · C. Capacité de marcher · D. Travail (y compris l\u2019emploi et les travaux ménagers) · E. Relations interpersonnelles · F. Sommeil · G. Joie de vivre.'],
+    ['Scores BPI','Gravité = moyenne des 4 items d\u2019intensité (si les 4 sont remplis). Entrave = moyenne des items A à G (si au moins 4 sont remplis). Les lundis sont en gras.'],
+    ['Source','Questionnaire : Pain Research Group, MD Anderson Cancer Center, 1997. Saisie quotidienne sur téléphone, questions et échelles reprises mot pour mot du formulaire remis.']];
+  const lines=leg.map(([a,b])=>({a,l:wrap(b,TW-80,7.5)}));
+  const need=lines.reduce((s,x)=>s+x.l.length*9.5+3,0)+40;
+  if(y+need>H-M-14){P.add();y=M}
+  y+=16;
+  for(const x of lines){P.text(x.a,X0,y,7.5,{bold:true,color:'#20141a'});x.l.forEach((l,i)=>P.text(l,X0+80,y+i*9.5,7.5,{color:'#333333'}));y+=x.l.length*9.5+3}
+  y+=6;P.text('Échelle des couleurs',X0,y+9,7.5,{bold:true,color:'#20141a'});
+  COL.forEach((c,i)=>{const x=X0+80+i*20;P.rect(x,y,18,13,c);P.text(i,x+9,y+9.3,7.5,{bold:true,align:'center',color:CT(i)})});
+  const np=P.count;for(let i=0;i<np;i++){P.on(i);P.text('Journal de la douleur',X0,H-M+12,7,{color:'#777777'});P.text(`Page ${i+1} / ${np}`,W-M,H-M+12,7,{align:'right',color:'#777777'})}
+  return P.bytes(TITLE)}
+
+/* ---------- Export : actions ---------- */
+const msg=t=>{$('ex-msg').textContent=t};
+function initExport(){
+  const t=today(),list=Object.keys(S.days).filter(d=>filled(S.days[d])).sort();
+  if(!$('ex-from').value)$('ex-from').value=list[0]||t;
+  if(!$('ex-to').value)$('ex-to').value=list.at(-1)&&list.at(-1)>t?list.at(-1):t;
+  $('ex-name').value=S.name;pill()}
+$('ex-name').addEventListener('input',e=>{S.name=e.target.value;saveLocal()});
+const fname=ext=>{const a=rangeDays();return `journal-douleur_${a[0]||today()}_au_${a.at(-1)||today()}.${ext}`};
+const MIME={pdf:'application/pdf',csv:'text/csv;charset=utf-8',json:'application/json'};
+async function deliver(name,data,ext){
+  const blob=new Blob([data],{type:MIME[ext]});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare){const f=new File([blob],name,{type:MIME[ext]});
+    if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return true}catch(e){if(e&&e.name==='AbortError')return false}}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return true}
+async function save(ext,data){
+  if(!rangeDays().length){msg('Choisis une période.');return}
+  try{msg((await deliver(fname(ext),data(),ext))?'Fichier prêt.':'Envoi annulé.')}catch(e){msg('Le fichier n\u2019a pas pu être créé ici : utilise « Copier le tableau ».')}}
+$('ex-pdf').addEventListener('click',()=>save('pdf',buildPDF));
+$('ex-csv').addEventListener('click',()=>save('csv',csv));
+$('ex-copy').addEventListener('click',async()=>{
+  if(!rangeDays().length){msg('Choisis une période.');return}
+  const t=tsv(),fb=$('ex-fallback');
+  try{await navigator.clipboard.writeText(t);fb.hidden=true;msg('Tableau copié : colle-le dans Excel, Numbers ou un courriel.')}
+  catch(e){fb.hidden=false;fb.value=t;fb.focus();fb.select();msg('Copie automatique refusée : le tableau est sélectionné ci-dessous, copie-le à la main.')}});
+
+/* ---------- Sauvegarde et import ---------- */
+const bmsg=t=>{$('bk-msg').textContent=t};
+const KEYS=['date','am','pm','soir','nuit','pire','moins','moyenne','maintenant',null,'soulagement','A','B','C','D','E','F','G',null,null,'tags','note'];
+function splitCsv(l,sep){const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const c=l[i];if(q){if(c==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}else if(c==='"')q=true;else if(c===sep){out.push(cur);cur=''}else cur+=c}out.push(cur);return out}
+function importTable(t){
+  const lines=t.replace(/^\ufeff/,'').split(/\r?\n/).filter(l=>l.trim());if(lines.length<2)return 0;
+  const sep=lines[0].includes('\t')?'\t':';',head=splitCsv(lines[0],sep).map(h=>h.trim()),idx=HEAD.map(h=>head.indexOf(h));
+  if(idx[0]<0)return -1;
+  const now=new Date().toISOString();let n=0;
+  for(const l of lines.slice(1)){const c=splitCsv(l,sep).map(x=>x.trim()),d=c[idx[0]];if(!/^\d{4}-\d\d-\d\d$/.test(d||''))continue;let any=false;
+    KEYS.forEach((k,i)=>{if(!k||k==='date'||idx[i]<0)return;const x=c[idx[i]];if(x==null||x==='')return;const e=entry(d);
+      if(k==='tags')e.v.tags=x.split(/\s*,\s*/).filter(Boolean);else if(k==='note')e.v.note=x;else{const v=Number(x);if(!Number.isInteger(v)||v<0||v>(k==='soulagement'?100:10))return;e.v[k]=v}
+      e.ts[k]=now;e.maj=now;any=true});
+    if(any)n++}
+  return n}
+function importJson(o){if(!o||typeof o.days!=='object')return -1;let n=0;for(const[d,r]of Object.entries(o.days)){if(!/^\d{4}-\d\d-\d\d$/.test(d)||!r||typeof r!=='object')continue;S.days[d]=merge(S.days[d],{date:d,v:r.v||{},ts:r.ts||{},maj:r.maj||''});n++}return n}
+function afterImport(n){if(n>0){saveLocal();pill();bmsg(`${n} journée${n>1?'s':''} importée${n>1?'s':''}.`)}else bmsg(n<0?'Ce contenu ne vient pas du journal.':'Aucune réponse trouvée.')}
+$('bk-save').addEventListener('click',async()=>{
+  const data=JSON.stringify({app:'journal-douleur',version:1,exported:new Date().toISOString(),days:S.days});
+  try{if(await deliver(`journal-douleur_sauvegarde_${today()}.json`,data,'json')){S.lastBackup=new Date().toISOString();saveLocal();pill();bmsg('Sauvegarde faite.')}else bmsg('Sauvegarde annulée.')}catch(e){bmsg('La sauvegarde n\u2019a pas pu être créée.')}});
+$('bk-file').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;const t=await f.text();let n;try{n=importJson(JSON.parse(t))}catch(err){n=importTable(t)}afterImport(n)});
+$('im-go').addEventListener('click',()=>{const t=$('im-text').value;if(!t.trim()){bmsg('Colle d\u2019abord le tableau.');return}const n=importTable(t);afterImport(n);if(n>0)$('im-text').value=''});
+$('sync').addEventListener('click',()=>show('export'));
+
+/* ---------- Démarrage ---------- */
+try{navigator.storage?.persist?.()}catch(e){}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+show('jour');pill();
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(S.view==='jour'&&S.cur<today()&&!document.activeElement?.matches?.('textarea'))go(today());pill()}});
+}
+</script>
+</body>
+</html>
