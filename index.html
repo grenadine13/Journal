@@ -352,6 +352,27 @@ function periods(list){
   if(S.anDate&&S.anDate>f&&S.anDate<=l)return{A:span(f,add(S.anDate,-1)),B:span(S.anDate,l),la:`Avant le ${dm(S.anDate)}`,lb:`Depuis le ${dm(S.anDate)}`};
   if(add(f,13)>l)return null;
   return{A:span(f,add(f,6)),B:span(add(l,-6),l),la:`1re semaine (${dm(f)}-${dm(add(f,6))})`,lb:`Dernière semaine (${dm(add(l,-6))}-${dm(l)})`}}
+function interp(pr,c){
+  const ci=chg(c.a.mean,c.b.mean),cn=chg(c.a.int,c.b.int,'int');if(!c.ok||!c.okB||!ci||!cn)return null;
+  const sp=ENT.map(([k,l])=>({k,l:l.split(' (')[0].toLowerCase(),a:avg(nn(pr.A.map(d=>val(S.days[d],k)))),b:avg(nn(pr.B.map(d=>val(S.days[d],k))))})).filter(x=>x.a!=null&&x.b!=null);
+  const L=a=>a.length>1?a.slice(0,-1).join(', ')+' et '+a.at(-1):a[0]||'';
+  const high=sp.filter(x=>x.b>=5).sort((p,q)=>q.b-p.b).map(x=>x.l),up=sp.filter(x=>x.b-x.a>=1).map(x=>x.l);
+  const moodSleep=high.filter(s=>/humeur|sommeil|joie/.test(s)),phys=high.filter(s=>/activité|travail|marcher|relations/.test(s));
+  const a=ci.dir,b=cn.dir,out=[];
+  const why=()=>{if(moodSleep.length)out.push(`Ici, ce qui reste à 5 ou plus est surtout ${L(moodSleep)} : d\u2019autres facteurs que l\u2019intensité de la douleur pèsent probablement (sommeil, fatigue, humeur, périménopause, effet d\u2019un traitement hormonal sur l\u2019humeur). C\u2019est une piste à aborder avec l\u2019IPS.`);
+    else if(phys.length)out.push(`Ici, ce qui reste à 5 ou plus est surtout ${L(phys)} : des pics de douleur encore présents, ou la crainte qu\u2019ils reviennent, peuvent freiner la reprise. Doser les efforts sur la journée aide souvent.`)};
+  if(a<0&&b<0){out.push('Le changement soulage à la fois la douleur et son impact sur le quotidien : c\u2019est le portrait recherché.');if(high.length)out.push(`Reste à 5 ou plus : ${L(high)}.`)}
+  else if(a<0){out.push('La douleur baisse, mais son impact sur le quotidien ne suit pas encore. L\u2019entrave réagit souvent avec quelques semaines de retard, ou dépend d\u2019autre chose que l\u2019intensité.');why()}
+  else if(b<0&&a===0)out.push('La douleur ne change pas, mais elle dérange moins : les façons de s\u2019adapter et de doser les efforts fonctionnent. C\u2019est un gain réel, reconnu en clinique.');
+  else if(b<0)out.push('La douleur augmente, mais elle dérange moins au quotidien : l\u2019adaptation compense pour l\u2019instant. À surveiller sur les semaines suivantes.');
+  else if(a>0&&b>0){out.push('La douleur et son impact augmentent ensemble : la situation s\u2019aggrave, à signaler à l\u2019IPS.');if(up.length)out.push(`Hausse surtout pour ${L(up)}.`)}
+  else if(a>0)out.push('La douleur augmente sans toucher davantage le quotidien pour l\u2019instant. À surveiller sur les semaines suivantes.');
+  else if(b>0){out.push('L\u2019impact sur le quotidien augmente sans hausse de la douleur : un autre facteur pèse probablement.');if(up.length)out.push(`Hausse surtout pour ${L(up)}.`)}
+  else out.push(S.anDate?'Ni la douleur ni son impact ne bougent de façon notable : pas d\u2019effet mesurable du changement sur cette période.':'Ni la douleur ni son impact ne bougent de façon notable : la situation est stable.');
+  const ba=pr.A.filter(isBleed).length,bb=pr.B.filter(isBleed).length,ra=ba/pr.A.length,rb=bb/pr.B.length;
+  if(Math.abs(ba-bb)>=2||Math.abs(ra-rb)>=.2)out.push(`Attention : A compte ${ba} jour${ba>1?'s':''} de saignement et B ${bb}. Une partie de l\u2019écart peut venir du cycle plutôt que du changement.`);
+  if(c.a.nB<2||c.b.nB<2)out.push('L\u2019entrave repose sur un seul questionnaire dans au moins une des périodes : à confirmer avec les semaines suivantes.');
+  return out}
 function compare(pr){
   const a=stats(pr.A),b=stats(pr.B),ok=a.n>=4&&b.n>=4,okB=a.nB>0&&b.nB>0;
   const rows=[['Douleur moyenne (horaire)',a.mean,b.mean,ok?chg(a.mean,b.mean):null],['Pic quotidien moyen',a.peak,b.peak,ok?chg(a.peak,b.peak):null],
@@ -388,11 +409,11 @@ function renderAnalyse(){
   if(!pr)h+='<p class="q mut" style="margin-top:10px">Sans date, la première et la dernière semaine sont comparées dès que le journal couvre 14 jours.</p>';
   else{const c=compare(pr);
     h+=`<div class="scroll"><table class="tbl"><thead><tr><th></th><th>${esc(pr.la)}</th><th>${esc(pr.lb)}</th><th>Variation</th></tr></thead><tbody>${c.rows.map(([l,a,b,x])=>`<tr><th>${l}</th><td>${a==null?'–':l.includes('%')?Math.round(a)+' %':dec(a)}</td><td>${b==null?'–':l.includes('%')?Math.round(b)+' %':dec(b)}</td><td>${x?`<b>${sgn(x.d)}</b>${x.p!=null?` (${sgn(x.p).replace(',0','')} %)`:''}<br><small class="${x.dir<0?'up':x.dir>0?'dn':''}">${x.txt}</small>`:a!=null&&b!=null&&!l.includes('%')?'<small>trop peu de données</small>':''}</td></tr>`).join('')}</tbody></table></div>`;
-    if(c.coh)h+=`<p class="q" style="margin-top:10px"><b>${c.coh}</b></p>`}
+    if(c.coh)h+=`<p class="q" style="margin-top:10px"><b>${c.coh}</b></p>`;const it=interp(pr,c);if(it)h+=it.map(x=>`<p class="q">${esc(x)}</p>`).join('');h+=`<p class="q mut">A = ${esc(pr.la.toLowerCase())}; B = ${esc(pr.lb.toLowerCase())}.</p>`}
   h+='</article>';
   const wk=weeks(all[0],t);
   if(wk.length>1)h+=`<article class="card"><h2>Semaine par semaine</h2><div class="scroll"><table class="tbl"><thead><tr><th>Semaine du</th><th>Douleur moy.</th><th>Pic moy.</th><th>Jours ≥ 7</th><th>Gravité</th><th>Entrave</th><th>Soulag.</th></tr></thead><tbody>${wk.map(w=>`<tr><th>${esc(dm(w.s))}</th><td>${w.st.mean==null?'–':dec(w.st.mean)}</td><td>${w.st.peak==null?'–':dec(w.st.peak)}</td><td>${w.st.hi}</td><td>${w.st.sev==null?'–':dec(w.st.sev)}</td><td>${w.st.int==null?'–':dec(w.st.int)}</td><td>${w.st.rel==null?'–':Math.round(w.st.rel)+' %'}</td></tr>`).join('')}</tbody></table></div></article>`;
-  h+=`<details class="card"><summary><b>Seuils et méthode</b></summary><p class="q">Intensité : une variation de moins de 1 point n\u2019est pas retenue. 1 point = changement minimal (seuil observé dans la douleur pelvienne de l\u2019endométriose, environ 0,8 point); 30 % ou 2 points = modéré; 50 % = marqué (recommandations IMMPACT). Entrave BPI : 1 point. Gravité BPI = moyenne des 4 items d\u2019intensité; entrave BPI = moyenne des items A à G (au moins 4 répondus).</p><p class="q mut">Le formulaire note la douleur générale par moment de la journée, sans heure exacte ni niveau d\u2019activité : il ne permet pas de mesurer l\u2019effet d\u2019un médicament 1 à 2 heures après la prise, ni un effet rebond après une journée active. Ces calculs sont descriptifs : leur interprétation revient à l\u2019IPS.</p></details>`;
+  h+=`<details class="card"><summary><b>Seuils et méthode</b></summary><p class="q"><b>Ce qu’on compare :</b> la moyenne d’une période avec la moyenne d’une autre (avant et après une date, ou 1re et dernière semaine), jamais deux journées entre elles : d’un jour à l’autre, la douleur varie bien plus que ces seuils.</p><p class="q"><b>Exemple :</b> douleur moyenne de 4,0 la semaine avant l’arrêt du Slynd, puis de 3,0 les semaines suivantes : −1,0 point (−25 %), une amélioration minimale. À 2,0 : −2,0 points (−50 %), une amélioration marquée.</p><p class="q"><b>Les seuils :</b> moins de 1 point, la variation n’est pas retenue. 1 point = changement minimal; 30 % ou 2 points = modéré; 50 % = marqué (recommandations IMMPACT). Entrave BPI : 1 point. Le 0,8 vient d’essais en endométriose : c’est la baisse moyenne de la douleur pelvienne (sur 10) à partir de laquelle les patientes se disaient réellement améliorées. L’app retient 1 point, plus prudent avec des réponses en chiffres entiers et une semaine de données.</p><p class="q mut">Gravité BPI = moyenne des 4 items d’intensité; entrave BPI = moyenne des items A à G (au moins 4 répondus). Le formulaire ne note ni l’heure des prises ni l’activité : l’effet d’un médicament dans l’heure et l’effet rebond ne sont pas calculables. Les interprétations sont des pistes à discuter avec l’IPS, pas un diagnostic.</p></details>`;
   $('analyse').innerHTML=h}
 
 /* ---------- Navigation ---------- */
@@ -497,8 +518,8 @@ function synth(P,list,subline){
   else{const c=compare(pr);
     for(const[l,x0,x1,x]of c.rows){const pct=l.includes('%');P.text(l,C2,b,8,{color:ink});P.text(x0==null?'–':pct?Math.round(x0)+' %':D(x0),C2+138,b,8,{align:'center',color:ink});P.text(x1==null?'–':pct?Math.round(x1)+' %':D(x1),C2+178,b,8,{align:'center',color:ink});
       if(x)P.text(`${sgn(x.d)} : ${x.txt}`,C2+204,b,7.5,{bold:x.lvl>0,color:x.dir<0?'#1f6f8b':x.dir>0?'#b93b37':mut});b+=12}
-    if(c.coh)b+=para(C2,b+4,c.coh,8.5,{bold:true,color:ink})+2}
-  b+=12;para(C2,b,'Seuils : moins de 1 point = non retenu; 1 point = changement minimal (douleur pelvienne de l\u2019endométriose : environ 0,8 point); 30 % ou 2 points = modéré; 50 % = marqué (IMMPACT). Entrave BPI : 1 point. Le formulaire ne note ni l\u2019heure des prises ni l\u2019activité : l\u2019effet d\u2019un médicament dans l\u2019heure et l\u2019effet rebond ne sont pas calculables.',7.2)}
+    if(c.coh)b+=para(C2,b+4,c.coh,8.5,{bold:true,color:ink})+2;const it=interp(pr,c);if(it)for(const x of it)b+=para(C2,b+4,x,7.8,{color:ink})+2}
+  b+=10;para(C2,b,'Seuils (moyenne de A comparée à celle de B) : moins de 1 point = non retenu; 1 point = minimal (endométriose : environ 0,8); 30 % ou 2 points = modéré; 50 % = marqué (IMMPACT). Entrave BPI : 1 point. Interprétations = pistes à discuter, pas un diagnostic.',7)}
 function buildPDF(){
   const days=rangeDays(),P=pdfMake(),M=30,W=P.W,H=P.H,X0=M,TW=W-2*M;
   const TITLE='Échelle horaire de la douleur et impact fonctionnel de la douleur';
