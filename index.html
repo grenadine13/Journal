@@ -316,6 +316,8 @@ $('form').addEventListener('click',e=>{
 $('form').addEventListener('change',e=>{if(e.target.id==='freq'){S.freq=e.target.value;saveLocal();renderForm()}});
 let nt=null;
 $('form').addEventListener('input',e=>{if(e.target.id!=='note')return;const d=S.cur,v=e.target.value;clearTimeout(nt);nt=setTimeout(()=>{if(noteOf(S.days[d])!==v)setVal(d,'note',v)},700)});
+addEventListener('pagehide',()=>{const n=$('note');if(n&&noteOf(S.days[S.cur])!==n.value)setVal(S.cur,'note',n.value)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')return;const n=$('note');if(n&&noteOf(S.days[S.cur])!==n.value){clearTimeout(nt);setVal(S.cur,'note',n.value)}});
 $('form').addEventListener('focusout',e=>{if(e.target.id!=='note')return;clearTimeout(nt);const v=e.target.value;if(noteOf(S.days[S.cur])!==v)setVal(S.cur,'note',v)});
 
 /* ---------- Export : tableau ---------- */
