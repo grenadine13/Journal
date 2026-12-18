@@ -30,7 +30,7 @@ h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:0;font-weight:800;lett
 .pill{border:0;color:#fff;flex:none;font-size:13px;font-weight:600;padding:6px 11px;border-radius:99px;background:rgba(255,255,255,.16);white-space:nowrap;margin-top:4px}
 .pill.warn{background:var(--acc);color:#20141a}
 .tabs{display:flex;gap:4px;padding-top:16px}
-.tab{flex:1;border:0;background:transparent;color:#fff;font-weight:600;font-size:16px;padding:12px 6px;border-radius:12px 12px 0 0;min-height:46px;opacity:.85}
+.tab{flex:1;border:0;background:transparent;color:#fff;font-weight:600;font-size:15px;padding:12px 2px;border-radius:12px 12px 0 0;min-height:46px;opacity:.85}
 .tab[aria-selected=true]{background:var(--soft);color:var(--ink);opacity:1}
 .datebar{position:sticky;top:env(safe-area-inset-top);z-index:5;background:var(--soft);border-bottom:1px solid var(--line)}
 .dbar{display:flex;align-items:center;gap:8px;padding-block:8px}
@@ -96,6 +96,15 @@ label.f input{margin-top:4px;font-weight:400}
 .scaleleg{display:flex;gap:3px;margin-top:10px;align-items:center;font-size:12px;color:var(--mut);flex-wrap:wrap}
 .scaleleg i{display:inline-grid;place-items:center;width:22px;height:20px;border-radius:5px;font-style:normal;font-weight:700;font-size:11px}
 #ex-fallback{min-height:140px;font-size:13px;margin-top:12px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.br{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.br .tr{height:16px;background:var(--soft);border-radius:5px;overflow:hidden;display:block}
+.br i{display:block;height:100%;background:var(--c);border-radius:5px}
+.br b{min-width:2.6em;text-align:right;font-size:15px}.br b small{font-weight:500;color:var(--mut);font-size:12px}
+.tbl{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+.tbl th,.tbl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center;vertical-align:top}
+.tbl th:first-child{text-align:left}.tbl thead th{font-size:12px;color:var(--mut);font-weight:600}
+.tbl small{font-size:12px;color:var(--mut)}.tbl small.up{color:#1f6f8b;font-weight:700}.tbl small.dn{color:#b93b37;font-weight:700}
+details.card summary{cursor:pointer;min-height:28px}
 @media (prefers-reduced-motion:no-preference){.scale button{transition:background-color .12s,box-shadow .12s}}
 </style>
 </head>
@@ -111,6 +120,7 @@ label.f input{margin-top:4px;font-weight:400}
   <nav class="wrap tabs" role="tablist" aria-label="Sections">
     <button id="t-jour" class="tab" role="tab" data-view="jour" aria-selected="true">Journal</button>
     <button id="t-apercu" class="tab" role="tab" data-view="apercu" aria-selected="false">Aperçu</button>
+    <button id="t-analyse" class="tab" role="tab" data-view="analyse" aria-selected="false">Analyse</button>
     <button id="t-export" class="tab" role="tab" data-view="export" aria-selected="false">Exporter</button>
   </nav>
 </header>
@@ -133,11 +143,15 @@ label.f input{margin-top:4px;font-weight:400}
     <div class="wrap" id="apercu"></div>
   </section>
 
+  <section id="v-analyse" hidden>
+    <div class="wrap" id="analyse"></div>
+  </section>
+
   <section id="v-export" hidden>
     <div class="wrap">
       <article class="card">
         <h2>Exporter pour l'IPS</h2>
-        <p class="q">Le PDF reprend, jour par jour, les mêmes questions et les mêmes échelles que le formulaire papier, avec tes notes. Le tableau s'ouvre dans Excel ou Numbers.</p>
+        <p class="q">Le PDF s'ouvre sur une page de synthèse (celle de l'onglet Analyse), puis reprend jour par jour les mêmes questions et les mêmes échelles que le formulaire papier, avec tes notes. Le tableau s'ouvre dans Excel ou Numbers.</p>
         <div class="grid2">
           <label class="f">Du<input id="ex-from" type="date"></label>
           <label class="f">Au<input id="ex-to" type="date"></label>
@@ -203,10 +217,10 @@ const dec=x=>x==null?'':x.toFixed(1).replace('.',',');
 
 /* ---------- État ---------- */
 const LS='journalDouleur.v1';
-const S={days:{},cur:today(),view:'jour',freq:'jour',force:null,name:'',lastBackup:''};
+const S={days:{},cur:today(),view:'jour',freq:'jour',force:null,name:'',lastBackup:'',anWin:'14',anDate:''};
 const $=i=>document.getElementById(i);
-try{const o=JSON.parse(localStorage.getItem(LS)||'{}');S.days=o.days&&typeof o.days==='object'?o.days:{};S.freq=o.freq??'jour';S.name=o.name||'';S.lastBackup=o.lastBackup||''}catch(e){}
-const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({days:S.days,freq:S.freq,name:S.name,lastBackup:S.lastBackup}))}catch(e){}};
+try{const o=JSON.parse(localStorage.getItem(LS)||'{}');S.days=o.days&&typeof o.days==='object'?o.days:{};S.freq=o.freq??'jour';S.name=o.name||'';S.lastBackup=o.lastBackup||'';S.anWin=['7','14','28','tout'].includes(o.anWin)?o.anWin:'14';S.anDate=typeof o.anDate==='string'?o.anDate:''}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({days:S.days,freq:S.freq,name:S.name,lastBackup:S.lastBackup,anWin:S.anWin,anDate:S.anDate}))}catch(e){}};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const num=x=>typeof x==='number'&&isFinite(x)?x:null;
 const val=(e,k)=>num(e?.v?.[k]);
@@ -294,10 +308,97 @@ function renderApercu(){
   $('apercu').innerHTML=h;
   const hs=$('hs');if(hs)hs.scrollLeft=hs.scrollWidth}
 
+/* ---------- Analyse ---------- */
+const MOM=HOR.map(h=>h[0]);
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const nn=a=>a.filter(x=>x!=null);
+const dMean=e=>avg(nn(MOM.map(k=>val(e,k))));
+const dMax=e=>{const a=nn(MOM.map(k=>val(e,k)));return a.length?Math.max(...a):null};
+const span=(f,t)=>{const a=[];for(let d=f;d<=t&&a.length<800;d=add(d,1))a.push(d);return a};
+const isBleed=d=>{const t=tagsOf(S.days[d]);return t.includes('Saignement')||t.includes('Spotting')};
+function stats(list){
+  const E=list.map(d=>S.days[d]).filter(e=>e&&filled(e)),B=E.filter(hasB);
+  const dm=nn(E.map(dMean)),dx=nn(E.map(dMax)),g=k=>avg(nn(B.map(e=>val(e,k))));
+  const ec=B.filter(e=>val(e,'pire')!=null&&val(e,'moins')!=null).map(e=>val(e,'pire')-val(e,'moins'));
+  return{n:dm.length,mean:avg(dm),peak:avg(dx),hi:dx.filter(x=>x>=7).length,nB:B.length,
+    sev:avg(nn(B.map(sev))),int:avg(nn(B.map(interf))),pire:g('pire'),moins:g('moins'),ecart:avg(ec),rel:g('soulagement'),
+    mom:MOM.map(k=>avg(nn(E.map(e=>val(e,k))))),
+    dom:ENT.map(([k,l])=>{const v=nn(B.map(e=>val(e,k)));return{k,l,m:avg(v),n:v.length,hi:v.filter(x=>x>=5).length}}),
+    med:TAGS.slice(2).map(t=>({t,n:E.filter(e=>tagsOf(e).includes(t)).length}))}}
+function chg(a,b,kind){
+  if(a==null||b==null)return null;
+  const d=b-a,p=a>0?d/a*100:null,ad=Math.abs(d),ap=p==null?0:Math.abs(p);
+  const lvl=ad<1?0:kind==='int'?1:ap>=50?3:(ap>=30||ad>=2)?2:1,dir=lvl?Math.sign(d):0;
+  const txt=kind==='int'?(lvl?(d<0?'baisse cliniquement significative':'hausse cliniquement significative'):'sous le seuil de 1 point')
+    :(lvl?(d<0?['','amélioration minimale','amélioration modérée','amélioration marquée']:['','aggravation minimale','aggravation modérée','aggravation marquée'])[lvl]:'sous le seuil de 1 point');
+  return{d,p,lvl,dir,txt}}
+function coh(ci,cn){
+  if(!ci||!cn)return null;const a=ci.dir,b=cn.dir;
+  if(a<0&&b<0)return'Intensité et entrave baissent ensemble.';
+  if(a>0&&b>0)return'Intensité et entrave augmentent ensemble.';
+  if(a<0)return'L\u2019intensité baisse, mais l\u2019entrave ne baisse pas.';
+  if(b<0)return'L\u2019entrave baisse, même si l\u2019intensité ne baisse pas.';
+  if(a>0)return'L\u2019intensité augmente, sans hausse notable de l\u2019entrave.';
+  if(b>0)return'L\u2019entrave augmente, sans hausse notable de l\u2019intensité.';
+  return'Ni l\u2019intensité ni l\u2019entrave ne bougent de façon notable.'}
+function cyc(list){
+  const g={b:[],p:[],o:[]};let pain=0,out=0;
+  for(const d of list){const e=S.days[d],m=dMean(e),x=dMax(e);if(m==null)continue;const b=isBleed(d),p=!b&&[1,2,3].some(k=>isBleed(add(d,k)));(b?g.b:p?g.p:g.o).push(m);if(x>=4){pain++;if(!b&&!p)out++}}
+  return{g,pain,out,any:g.b.length>0}}
+function weeks(f,t){const out=[];for(let s=f;s<=t;s=add(s,7)){const e=add(s,6)<t?add(s,6):t;out.push({s,e,st:stats(span(s,e))})}return out}
+function periods(list){
+  const all=list.filter(d=>filled(S.days[d]));if(!all.length)return null;
+  const f=all[0],l=all.at(-1);
+  if(S.anDate&&S.anDate>f&&S.anDate<=l)return{A:span(f,add(S.anDate,-1)),B:span(S.anDate,l),la:`Avant le ${dm(S.anDate)}`,lb:`Depuis le ${dm(S.anDate)}`};
+  if(add(f,13)>l)return null;
+  return{A:span(f,add(f,6)),B:span(add(l,-6),l),la:`1re semaine (${dm(f)}-${dm(add(f,6))})`,lb:`Dernière semaine (${dm(add(l,-6))}-${dm(l)})`}}
+function compare(pr){
+  const a=stats(pr.A),b=stats(pr.B),ok=a.n>=4&&b.n>=4,okB=a.nB>0&&b.nB>0;
+  const rows=[['Douleur moyenne (horaire)',a.mean,b.mean,ok?chg(a.mean,b.mean):null],['Pic quotidien moyen',a.peak,b.peak,ok?chg(a.peak,b.peak):null],
+    ['Gravité BPI',a.sev,b.sev,okB?chg(a.sev,b.sev):null],['Entrave BPI',a.int,b.int,okB?chg(a.int,b.int,'int'):null],['Soulagement (%)',a.rel,b.rel,null]];
+  return{a,b,rows,ok,okB,coh:ok&&okB?coh(chg(a.mean,b.mean),chg(a.int,b.int,'int')):null}}
+const sgn=x=>x==null?'':(x>0?'+':x<0?'\u2212':'')+dec(Math.abs(x));
+const barRow=(l,v,max,sub)=>{const i=v==null?0:Math.max(0,Math.min(10,Math.round(max===100?v/10:v)));return `<div class="br"><span>${l}</span><span class="tr">${v==null?'':`<i style="width:${Math.max(2,v/max*100)}%;--c:${COL[i]}"></i>`}</span><b>${v==null?'–':dec(v)}${sub?`<small>${sub}</small>`:''}</b></div>`};
+function renderAnalyse(){
+  const t=today(),all=Object.keys(S.days).filter(d=>filled(S.days[d])&&d<=t).sort();
+  if(!all.length){$('analyse').innerHTML='<article class="card"><h2>Analyse</h2><p class="q mut">L\u2019analyse apparaît dès les premières journées notées.</p></article>';return}
+  const W=S.anWin,N=W==='tout'?null:+W,f=N?add(t,-(N-1)):all[0],cur=span(f,t),st=stats(cur),pv=N?stats(span(add(f,-N),add(f,-1))):null;
+  const tr=pv&&pv.n>=Math.min(4,N/2)&&st.n>=Math.min(4,N/2)?chg(pv.mean,st.mean):null;
+  let h=`<article class="card"><div class="ch"><h2>Portrait ${N?`des ${N} derniers jours`:'depuis le début'}</h2><label class="freq">Période <select id="an-win">${[['7','7 jours'],['14','14 jours'],['28','28 jours'],['tout','Tout']].map(([v,l])=>`<option value="${v}"${v===W?' selected':''}>${l}</option>`).join('')}</select></label></div>`;
+  h+=`<div class="figs"><div class="fig"><b>${st.mean==null?'–':dec(st.mean)}</b><span>douleur moyenne (horaire, sur 10)</span></div><div class="fig"><b>${st.peak==null?'–':dec(st.peak)}</b><span>pic quotidien moyen</span></div><div class="fig"><b>${st.hi}</b><span>jour${st.hi>1?'s':''} avec un pic de 7 ou plus</span></div></div>`;
+  h+=`<p class="q mut" style="margin-top:10px">${st.n} jour${st.n>1?'s':''} noté${st.n>1?'s':''} sur ${cur.length}.${tr?` Par rapport aux ${N} jours précédents : <b>${sgn(tr.d)}</b> point (${tr.txt}).`:''}</p>`;
+  if(st.nB){h+=`<h3 style="margin-top:14px">Questionnaire (${st.nB} rempli${st.nB>1?'s':''})</h3><div class="figs"><div class="fig"><b>${st.sev==null?'–':dec(st.sev)}</b><span>gravité BPI</span></div><div class="fig"><b>${st.int==null?'–':dec(st.int)}</b><span>entrave BPI</span></div><div class="fig"><b>${st.rel==null?'–':Math.round(st.rel)+' %'}</b><span>soulagement</span></div></div>`;
+    if(st.ecart!=null)h+=`<p class="q mut" style="margin-top:10px">Écart entre la pire (${dec(st.pire)}) et la moins intense (${dec(st.moins)}) : <b>${dec(st.ecart)} points</b>. Plus l\u2019écart est grand, plus la douleur varie d\u2019un moment à l\u2019autre de la semaine.</p>`}
+  const md=st.med.filter(m=>m.n);if(md.length)h+=`<p class="q mut">Médicaments notés : ${md.map(m=>`${m.t} ${m.n} j`).join(' · ')}. On en prend les jours où ça fait mal : comparer ces jours aux autres ne mesure pas l\u2019effet. L\u2019item Soulagement est la mesure prévue.</p>`;
+  h+='</article>';
+  if(st.nB){const dom=st.dom.filter(x=>x.m!=null).sort((a,b)=>b.m-a.m),top=dom.filter(x=>x.hi/x.n>=.5);
+    h+=`<article class="card"><h2>${top.length?`Sphères les plus touchées : ${top.slice(0,2).map(x=>esc(x.l.split(' (')[0].toLowerCase())).join(' et ')}`:'Aucune sphère souvent à 5 ou plus'}</h2><p class="q mut">Moyenne de l\u2019entrave sur 10. En gras : 5 ou plus dans au moins la moitié des questionnaires.</p>${dom.map(x=>barRow(x.hi/x.n>=.5?`<b>${x.k}. ${esc(x.l.split(' (')[0])}</b>`:`${x.k}. ${esc(x.l.split(' (')[0])}`,x.m,10)).join('')}</article>`}
+  const mm=st.mom,ok=mm.filter(x=>x!=null).length>=3;let rs='Pas encore assez de données.';
+  if(ok){const ix=mm.map((v,i)=>[v,i]).filter(x=>x[0]!=null),hi=ix.reduce((a,b)=>b[0]>a[0]?b:a),lo=ix.reduce((a,b)=>b[0]<a[0]?b:a),L=['le matin','l\u2019après-midi','le soir','la nuit'];
+    rs=hi[0]-lo[0]<1?'La douleur varie peu au fil de la journée (moins de 1 point d\u2019écart).':(mm[0]!=null&&mm[2]!=null&&mm[1]!=null&&mm[0]<=mm[1]&&mm[1]<=mm[2]&&mm[2]-mm[0]>=1?`La douleur monte au fil de la journée (matin ${dec(mm[0])}, soir ${dec(mm[2])}).`:`Plus forte ${L[hi[1]]} (${dec(hi[0])}), plus faible ${L[lo[1]]} (${dec(lo[0])}).`)}
+  h+=`<article class="card"><h2>Rythme de la journée</h2><p class="q">${rs}</p>${HOR.map(([k,l],i)=>barRow(l,mm[i],10)).join('')}</article>`;
+  const cy=cyc(all),G=cy.g;
+  h+=`<article class="card"><h2>Lien avec les saignements</h2>`;
+  if(!cy.any)h+='<p class="q mut">Touche « Saignement » ou « Spotting » dans les notes des jours concernés : la douleur sera alors comparée entre les jours de saignement, les 3 jours qui précèdent et les autres jours.</p>';
+  else{h+=`<p class="q mut">Douleur moyenne de la journée, depuis le début du journal.</p>${barRow(`Saignement ou spotting`,avg(G.b),10,` · ${G.b.length} j`)}${barRow('3 jours avant',avg(G.p),10,` · ${G.p.length} j`)}${barRow('Autres jours',avg(G.o),10,` · ${G.o.length} j`)}`;
+    if(cy.pain)h+=`<p class="q" style="margin-top:10px"><b>${Math.round(cy.out/cy.pain*100)} %</b> des jours douloureux (pic de 4 ou plus) tombent hors des saignements et des 3 jours qui les précèdent (${cy.out} sur ${cy.pain}).</p>`}
+  h+='</article>';
+  const pr=periods(all);
+  h+=`<article class="card"><h2>Avant / après un changement</h2><label class="f">Date du changement (arrêt du Slynd, début d\u2019un traitement…)<input id="an-date" type="date" value="${esc(S.anDate)}"></label>`;
+  if(!pr)h+='<p class="q mut" style="margin-top:10px">Sans date, la première et la dernière semaine sont comparées dès que le journal couvre 14 jours.</p>';
+  else{const c=compare(pr);
+    h+=`<div class="scroll"><table class="tbl"><thead><tr><th></th><th>${esc(pr.la)}</th><th>${esc(pr.lb)}</th><th>Variation</th></tr></thead><tbody>${c.rows.map(([l,a,b,x])=>`<tr><th>${l}</th><td>${a==null?'–':l.includes('%')?Math.round(a)+' %':dec(a)}</td><td>${b==null?'–':l.includes('%')?Math.round(b)+' %':dec(b)}</td><td>${x?`<b>${sgn(x.d)}</b>${x.p!=null?` (${sgn(x.p).replace(',0','')} %)`:''}<br><small class="${x.dir<0?'up':x.dir>0?'dn':''}">${x.txt}</small>`:a!=null&&b!=null&&!l.includes('%')?'<small>trop peu de données</small>':''}</td></tr>`).join('')}</tbody></table></div>`;
+    if(c.coh)h+=`<p class="q" style="margin-top:10px"><b>${c.coh}</b></p>`}
+  h+='</article>';
+  const wk=weeks(all[0],t);
+  if(wk.length>1)h+=`<article class="card"><h2>Semaine par semaine</h2><div class="scroll"><table class="tbl"><thead><tr><th>Semaine du</th><th>Douleur moy.</th><th>Pic moy.</th><th>Jours ≥ 7</th><th>Gravité</th><th>Entrave</th><th>Soulag.</th></tr></thead><tbody>${wk.map(w=>`<tr><th>${esc(dm(w.s))}</th><td>${w.st.mean==null?'–':dec(w.st.mean)}</td><td>${w.st.peak==null?'–':dec(w.st.peak)}</td><td>${w.st.hi}</td><td>${w.st.sev==null?'–':dec(w.st.sev)}</td><td>${w.st.int==null?'–':dec(w.st.int)}</td><td>${w.st.rel==null?'–':Math.round(w.st.rel)+' %'}</td></tr>`).join('')}</tbody></table></div></article>`;
+  h+=`<details class="card"><summary><b>Seuils et méthode</b></summary><p class="q">Intensité : une variation de moins de 1 point n\u2019est pas retenue. 1 point = changement minimal (seuil observé dans la douleur pelvienne de l\u2019endométriose, environ 0,8 point); 30 % ou 2 points = modéré; 50 % = marqué (recommandations IMMPACT). Entrave BPI : 1 point. Gravité BPI = moyenne des 4 items d\u2019intensité; entrave BPI = moyenne des items A à G (au moins 4 répondus).</p><p class="q mut">Le formulaire note la douleur générale par moment de la journée, sans heure exacte ni niveau d\u2019activité : il ne permet pas de mesurer l\u2019effet d\u2019un médicament 1 à 2 heures après la prise, ni un effet rebond après une journée active. Ces calculs sont descriptifs : leur interprétation revient à l\u2019IPS.</p></details>`;
+  $('analyse').innerHTML=h}
+
 /* ---------- Navigation ---------- */
 function show(v){
-  S.view=v;for(const x of['jour','apercu','export']){$('v-'+x).hidden=x!==v;$('t-'+x).setAttribute('aria-selected',String(x===v))}
-  if(v==='jour')renderForm();else if(v==='apercu')renderApercu();else initExport()}
+  S.view=v;for(const x of['jour','apercu','analyse','export']){$('v-'+x).hidden=x!==v;$('t-'+x).setAttribute('aria-selected',String(x===v))}
+  if(v==='jour')renderForm();else if(v==='apercu')renderApercu();else if(v==='analyse')renderAnalyse();else initExport()}
 function go(d){S.cur=d>today()?today():d;S.force=null;renderForm();if(S.view!=='jour')show('jour');scrollTo({top:0})}
 function refresh(){if(S.view==='jour'){if(document.activeElement?.id==='note')patch();else renderForm()}else if(S.view==='apercu')renderApercu()}
 
@@ -306,6 +407,7 @@ $('prev').addEventListener('click',()=>go(add(S.cur,-1)));
 $('next').addEventListener('click',()=>go(add(S.cur,1)));
 $('dpick').addEventListener('change',e=>{if(/^\d{4}-\d\d-\d\d$/.test(e.target.value))go(e.target.value)});
 $('dlabel').addEventListener('click',()=>{try{$('dpick').showPicker()}catch(e){}});
+$('analyse').addEventListener('change',e=>{if(e.target.id==='an-win'){S.anWin=e.target.value;saveLocal();renderAnalyse()}else if(e.target.id==='an-date'){S.anDate=/^\d{4}-\d\d-\d\d$/.test(e.target.value)?e.target.value:'';saveLocal();renderAnalyse()}});
 $('apercu').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)go(b.dataset.open)});
 $('form').addEventListener('click',e=>{
   const b=e.target.closest('.scale button');
@@ -333,7 +435,7 @@ function tsv(){return[HEAD,...tableRows(',')].map(r=>r.map(s=>s.replace(/\t/g,' 
 /* ---------- Export : PDF (Helvetica, format Lettre paysage) ---------- */
 const cx=document.createElement('canvas').getContext('2d');
 const tw=(s,size,bold)=>{cx.font=`${bold?'bold ':''}100px Helvetica, Arial, "Liberation Sans", sans-serif`;return cx.measureText(String(s)).width*size/100};
-const CP={0x2019:0x92,0x2018:0x91,0x201C:0x93,0x201D:0x94,0x2013:0x96,0x2014:0x97,0x2026:0x85,0x153:0x9C,0x152:0x8C,0x20AC:0x80,0x2022:0x95,0x202F:0xA0,0x2009:0x20};
+const CP={0x2212:0x2D,0x2265:0x3E,0x2019:0x92,0x2018:0x91,0x201C:0x93,0x201D:0x94,0x2013:0x96,0x2014:0x97,0x2026:0x85,0x153:0x9C,0x152:0x8C,0x20AC:0x80,0x2022:0x95,0x202F:0xA0,0x2009:0x20};
 function pstr(s){let o='';for(const ch of String(s)){let c=ch.codePointAt(0);if(!((c>=32&&c<127)||(c>=160&&c<256)))c=CP[c]??(c===9||c===10||c===13?32:63);const x=String.fromCharCode(c);o+=x==='('||x===')'||x==='\\'?'\\'+x:x}return o}
 function pdfMake(){
   const W=792,H=612,pages=[];let c=null;
@@ -358,6 +460,45 @@ function pdfMake(){
       out+=`trailer\n<< /Size ${N} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
       const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return u}}}
 function wrap(s,w,size,bold){const out=[];for(const para of String(s).split('\n')){let line='';for(const word of para.split(/\s+/).filter(Boolean)){const t=line?line+' '+word:word;if(tw(t,size,bold)<=w){line=t;continue}if(line)out.push(line);line=word;while(tw(line,size,bold)>w&&line.length>1){let k=line.length;while(k>1&&tw(line.slice(0,k),size,bold)>w)k--;out.push(line.slice(0,k));line=line.slice(k)}}if(line)out.push(line)}return out}
+function synth(P,list,subline){
+  const M=30,C1=M,C2=414,CW=348,ink='#20141a',mut='#555555';
+  const st=stats(list),cy=cyc(list),pr=periods(list),wk=weeks(list[0],list.at(-1));
+  const D=x=>x==null?'–':dec(x);
+  const bar=(x,y,l,v,sub)=>{P.text(l,x,y+8.5,8,{color:ink});P.rect(x+112,y,150,11,'#f1e9ec');if(v!=null){const i=Math.max(0,Math.min(10,Math.round(v)));P.rect(x+112,y,Math.max(1.5,150*v/10),11,COL[i])}P.text(D(v)+(sub||''),x+268,y+8.5,8,{bold:true,color:ink})};
+  const head=(x,y,t)=>{P.text(t,x,y,10.5,{bold:true,color:'#7d1a38'});P.line(x,y+4,x+CW,y+4,'#e3d3d9',.6)};
+  const para=(x,y,t,size,o)=>{const ls=wrap(t,CW,size||8);ls.forEach((l,i)=>P.text(l,x,y+i*(size||8)*1.3,size||8,o||{color:mut}));return ls.length*(size||8)*1.3};
+  P.add();let y=M;
+  P.text('Échelle horaire de la douleur et impact fonctionnel de la douleur',M,y+13,15,{bold:true,color:ink});y+=30;
+  P.text(subline,M,y,9,{color:'#444444'});y+=10;
+  P.text('Synthèse calculée à partir des réponses. Calculs descriptifs : l\u2019interprétation revient à l\u2019IPS.',M,y+4,8,{color:mut});
+  // Colonne gauche
+  let a=y+30;head(C1,a,'Portrait de la période');a+=18;
+  const L=[['Jours notés',`${st.n} sur ${list.length}`],['Douleur moyenne (horaire, sur 10)',D(st.mean)],['Pic quotidien moyen',D(st.peak)],['Jours avec un pic de 7 ou plus',String(st.hi)],
+    ['Questionnaires remplis',String(st.nB)],['Gravité BPI moyenne',D(st.sev)],['Entrave BPI moyenne',D(st.int)],['Écart pire \u2013 moins intense',st.ecart==null?'–':`${D(st.ecart)} points (pire ${D(st.pire)}, moins ${D(st.moins)})`],['Soulagement moyen',st.rel==null?'–':Math.round(st.rel)+' %']];
+  for(const[k,v]of L){P.text(k,C1,a,8.5,{color:ink});P.text(v,C1+190,a,8.5,{bold:true,color:ink});a+=12.5}
+  const md=st.med.filter(m=>m.n);if(md.length){a+=2;a+=para(C1,a,`Médicaments notés : ${md.map(m=>`${m.t} ${m.n} jour${m.n>1?'s':''}`).join(', ')} (repère seulement : ils sont pris les jours douloureux).`,7.5)}
+  a+=14;head(C1,a,'Rythme de la journée (moyenne sur 10)');a+=12;
+  HOR.forEach(([k,l],i)=>{bar(C1,a,l,st.mom[i]);a+=15});
+  if(st.nB){a+=12;head(C1,a,'Entrave par sphère (moyenne sur 10)');a+=12;
+    st.dom.filter(x=>x.m!=null).sort((p,q)=>q.m-p.m).forEach(x=>{bar(C1,a,`${x.k}. ${x.l.split(' (')[0]}`,x.m,x.hi/x.n>=.5?'  *':'');a+=14});
+    a+=10;para(C1,a,'* 5 ou plus dans au moins la moitié des questionnaires.',7.5)}
+  // Colonne droite
+  let b=y+30;head(C2,b,'Lien avec les saignements');b+=12;
+  if(!cy.any){b+=para(C2,b+8,'Aucun jour de saignement ou de spotting noté sur la période.',8)+6}
+  else{const G=cy.g;bar(C2,b,'Saignement ou spotting',avg(G.b),` (${G.b.length} j)`);b+=15;bar(C2,b,'3 jours avant',avg(G.p),` (${G.p.length} j)`);b+=15;bar(C2,b,'Autres jours',avg(G.o),` (${G.o.length} j)`);b+=17;
+    if(cy.pain)b+=para(C2,b+6,`${Math.round(cy.out/cy.pain*100)} % des jours douloureux (pic de 4 ou plus) tombent hors des saignements et des 3 jours qui les précèdent (${cy.out} sur ${cy.pain}).`,8,{color:ink})+4}
+  b+=16;head(C2,b,'Semaine par semaine');b+=16;
+  const cols=[['Semaine du',0,'l'],['Moy.',92],['Pic',132],['7 et +',168],['Gravité',212],['Entrave',262],['Soulag.',312]];
+  for(const[l,x,al]of cols)P.text(l,C2+x,b,7.5,{bold:true,color:mut,align:al?'left':'center'});b+=4;P.line(C2,b,C2+CW,b,'#dddddd',.4);b+=10;
+  for(const w of wk.slice(0,8)){const v=[cap(dm(w.s)),D(w.st.mean),D(w.st.peak),String(w.st.hi),D(w.st.sev),D(w.st.int),w.st.rel==null?'–':Math.round(w.st.rel)+' %'];cols.forEach(([l,x,al],i)=>P.text(v[i],C2+x,b,8,{color:ink,align:al?'left':'center'}));b+=12}
+  if(wk.length>8)b+=para(C2,b,`(${wk.length-8} semaine(s) de plus dans le relevé quotidien)`,7.5);
+  b+=14;head(C2,b,'Comparaison de périodes');b+=16;if(pr){P.text(`A : ${pr.la}   ·   B : ${pr.lb}`,C2,b,7.5,{color:mut});b+=13;P.text('A',C2+138,b,7.5,{bold:true,color:mut,align:'center'});P.text('B',C2+178,b,7.5,{bold:true,color:mut,align:'center'});b+=11}
+  if(!pr)b+=para(C2,b,'Le journal doit couvrir au moins 14 jours pour comparer la première et la dernière semaine.',8);
+  else{const c=compare(pr);
+    for(const[l,x0,x1,x]of c.rows){const pct=l.includes('%');P.text(l,C2,b,8,{color:ink});P.text(x0==null?'–':pct?Math.round(x0)+' %':D(x0),C2+138,b,8,{align:'center',color:ink});P.text(x1==null?'–':pct?Math.round(x1)+' %':D(x1),C2+178,b,8,{align:'center',color:ink});
+      if(x)P.text(`${sgn(x.d)} : ${x.txt}`,C2+204,b,7.5,{bold:x.lvl>0,color:x.dir<0?'#1f6f8b':x.dir>0?'#b93b37':mut});b+=12}
+    if(c.coh)b+=para(C2,b+4,c.coh,8.5,{bold:true,color:ink})+2}
+  b+=12;para(C2,b,'Seuils : moins de 1 point = non retenu; 1 point = changement minimal (douleur pelvienne de l\u2019endométriose : environ 0,8 point); 30 % ou 2 points = modéré; 50 % = marqué (IMMPACT). Entrave BPI : 1 point. Le formulaire ne note ni l\u2019heure des prises ni l\u2019activité : l\u2019effet d\u2019un médicament dans l\u2019heure et l\u2019effet rebond ne sont pas calculables.',7.2)}
 function buildPDF(){
   const days=rangeDays(),P=pdfMake(),M=30,W=P.W,H=P.H,X0=M,TW=W-2*M;
   const TITLE='Échelle horaire de la douleur et impact fonctionnel de la douleur';
@@ -368,17 +509,17 @@ function buildPDF(){
   C.at(-1).w=TW-C.slice(0,-1).reduce((s,c)=>s+c.w,0);
   const used=days.filter(d=>filled(S.days[d])),hv=[],sv=[],iv=[];
   for(const d of used){const e=S.days[d];for(const[k]of HOR){const v=val(e,k);if(v!=null)hv.push(v)}const a=sev(e),b=interf(e);if(a!=null)sv.push(a);if(b!=null)iv.push(b)}
-  const avg=a=>a.length?dec(a.reduce((s,x)=>s+x,0)/a.length):'–';
+  const avgS=a=>a.length?dec(a.reduce((s,x)=>s+x,0)/a.length):'–';
   let y;
   const thead=()=>{let x=X0;const gs=[];for(const c of C){const g=gs.at(-1);if(c.g&&g&&g.g===c.g)g.w+=c.w;else gs.push({g:c.g,x,w:c.w});x+=c.w}
     for(const g of gs)if(g.g){P.rect(g.x,y,g.w,13,'#f3e6ea');P.text(g.g,g.x+g.w/2,y+9.3,7,{bold:true,align:'center',color:'#5a1229'})}
     y+=13;x=X0;P.rect(X0,y,TW,14,'#7d1a38');for(const c of C){P.text(c.l,c.al==='l'?x+4:x+c.w/2,y+9.7,7.5,{bold:true,color:'#ffffff',align:c.al==='l'?'left':'center'});x+=c.w}y+=14};
   const page=first=>{P.add();y=M;
-    if(first){P.text(TITLE,X0,y+13,15,{bold:true,color:'#20141a'});y+=30;
-      P.text(`Journal du ${days.length?fullD(days[0]):''} au ${days.length?fullD(days.at(-1)):''}${S.name.trim()?' · '+S.name.trim():''} · Généré le ${fullD(today())}`,X0,y,9,{color:'#444444'});y+=13;
-      P.text(`Jours avec au moins une réponse : ${used.length} sur ${days.length} · Moyenne de l'horaire : ${avg(hv)} · Gravité BPI moyenne : ${avg(sv)} · Entrave BPI moyenne : ${avg(iv)}`,X0,y,9,{color:'#444444'});y+=12}
-    else{P.text(TITLE+' (suite)',X0,y+10,10,{bold:true,color:'#20141a'});y+=20}
+    if(first){P.text('Relevé quotidien',X0,y+12,13,{bold:true,color:'#20141a'});y+=27;
+      P.text(`Jours avec au moins une réponse : ${used.length} sur ${days.length} · Moyenne de l'horaire : ${avgS(hv)} · Gravité BPI moyenne : ${avgS(sv)} · Entrave BPI moyenne : ${avgS(iv)}`,X0,y,9,{color:'#444444'});y+=12}
+    else{P.text('Relevé quotidien (suite)',X0,y+10,10,{bold:true,color:'#20141a'});y+=20}
     thead()};
+  synth(P,days,`Journal du ${days.length?fullD(days[0]):''} au ${days.length?fullD(days.at(-1)):''}${S.name.trim()?' · '+S.name.trim():''} · Généré le ${fullD(today())}`);
   page(true);
   const bounds=[];{let x=X0;let g0=null;for(const c of C){if(c.g!==g0&&x>X0)bounds.push(x);g0=c.g;x+=c.w}}
   for(const d of days){const e=S.days[d];
