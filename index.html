@@ -121,7 +121,7 @@ details.card summary{cursor:pointer;min-height:28px}
     <button id="t-jour" class="tab" role="tab" data-view="jour" aria-selected="true">Journal</button>
     <button id="t-apercu" class="tab" role="tab" data-view="apercu" aria-selected="false">Aperçu</button>
     <button id="t-analyse" class="tab" role="tab" data-view="analyse" aria-selected="false">Analyse</button>
-    <button id="t-export" class="tab" role="tab" data-view="export" aria-selected="false">Exporter</button>
+    <button id="t-export" class="tab" role="tab" data-view="export" aria-selected="false">Données</button>
   </nav>
 </header>
 
@@ -135,7 +135,7 @@ details.card summary{cursor:pointer;min-height:28px}
     <div class="wrap">
       <p class="prog" id="prog"></p>
       <div id="form"></div>
-      <p class="help">Un toucher sur un chiffre enregistre la réponse; un second toucher sur le même chiffre l'efface. Les réponses restent sur cet appareil : rien n'est envoyé ailleurs. Supprimer l'icône de l'écran d'accueil efface aussi les réponses; une sauvegarde par semaine (onglet Exporter) les protège.</p>
+      <p class="help">Un toucher sur un chiffre enregistre la réponse; un second toucher sur le même chiffre l'efface. Les réponses restent sur cet appareil : rien n'est envoyé ailleurs. Supprimer l'icône de l'écran d'accueil efface aussi les réponses; une sauvegarde par semaine (onglet Données) les protège.</p>
     </div>
   </section>
 
@@ -149,6 +149,21 @@ details.card summary{cursor:pointer;min-height:28px}
 
   <section id="v-export" hidden>
     <div class="wrap">
+      <article class="card">
+        <h2>Sauvegarder</h2>
+        <p class="q">Les réponses ne sont gardées que sur cet appareil. Une sauvegarde par semaine, envoyée par courriel ou dans Fichiers, permet de tout récupérer.</p>
+        <p class="mut" id="bk-state"></p>
+        <div class="btns">
+          <button id="bk-save" class="btn" type="button">Faire une sauvegarde</button>
+          <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">Restaurer un fichier<input id="bk-file" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" hidden></label>
+        </div>
+        <div id="bk-ask" hidden style="margin-top:14px;padding:12px 14px;border-radius:12px;border:2px solid var(--acc)"><p class="q" style="margin:0"><b>Le fichier est-il enregistré?</b> (dans Fichiers ou envoyé par courriel)</p><div class="btns" style="margin-top:10px"><button id="bk-yes" class="btn" type="button">Oui, c'est enregistré</button><button id="bk-no" class="btn ghost" type="button">Non</button></div></div>
+        <h3 style="margin-top:20px">Reprendre des réponses déjà notées</h3>
+        <p class="q mut">Dans l'autre version du journal, touche «&nbsp;Copier le tableau&nbsp;», puis colle-le ici.</p>
+        <textarea id="im-text" aria-label="Tableau à importer" placeholder="Coller le tableau ici"></textarea>
+        <div class="btns"><button id="im-go" class="btn ghost" type="button">Importer</button></div>
+        <p id="bk-msg" class="mut" role="status"></p>
+      </article>
       <article class="card">
         <h2>Exporter pour l'IPS</h2>
         <p class="q">Le PDF s'ouvre sur une page de synthèse (celle de l'onglet Analyse), puis reprend jour par jour les mêmes questions et les mêmes échelles que le formulaire papier, avec tes notes. Le tableau s'ouvre dans Excel ou Numbers.</p>
@@ -164,21 +179,6 @@ details.card summary{cursor:pointer;min-height:28px}
         </div>
         <p id="ex-msg" class="mut" role="status"></p>
         <textarea id="ex-fallback" readonly hidden aria-label="Tableau à copier"></textarea>
-      </article>
-      <article class="card">
-        <h2>Sauvegarde</h2>
-        <p class="q">Les réponses ne sont gardées que sur cet appareil. Une sauvegarde par semaine, envoyée par courriel ou dans Fichiers, permet de tout récupérer.</p>
-        <p class="mut" id="bk-state"></p>
-        <div class="btns">
-          <button id="bk-save" class="btn" type="button">Faire une sauvegarde</button>
-          <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">Restaurer un fichier<input id="bk-file" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" hidden></label>
-        </div>
-        <div id="bk-ask" hidden style="margin-top:14px;padding:12px 14px;border-radius:12px;border:2px solid var(--acc)"><p class="q" style="margin:0"><b>Le fichier est-il enregistré?</b> (dans Fichiers ou envoyé par courriel)</p><div class="btns" style="margin-top:10px"><button id="bk-yes" class="btn" type="button">Oui, c'est enregistré</button><button id="bk-no" class="btn ghost" type="button">Non</button></div></div>
-        <h3 style="margin-top:20px">Reprendre des réponses déjà notées</h3>
-        <p class="q mut">Dans l'autre version du journal, touche «&nbsp;Copier le tableau&nbsp;», puis colle-le ici.</p>
-        <textarea id="im-text" aria-label="Tableau à importer" placeholder="Coller le tableau ici"></textarea>
-        <div class="btns"><button id="im-go" class="btn ghost" type="button">Importer</button></div>
-        <p id="bk-msg" class="mut" role="status"></p>
       </article>
     </div>
   </section>
