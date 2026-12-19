@@ -243,7 +243,7 @@ const dec=x=>x==null?'':x.toFixed(1).replace('.',',');
 
 /* ---------- État ---------- */
 const LS='journalDouleur.v1';
-const S={days:{},cur:today(),view:'jour',freq:'jour',force:null,name:'',lastBackup:'',anWin:'14',anDate:'',tags:TAGS.slice(),lastExp:null,tagEdit:false};
+const S={days:{},cur:today(),view:'jour',freq:'jour',force:null,name:'',lastBackup:'',anWin:'14',anDate:'',tags:TAGS.slice(),lastExp:null,tagEdit:false,bkSkip:''};
 const $=i=>document.getElementById(i);
 const okD=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x);
 const cleanTag=t=>String(t).replace(/[,;\t\r\n]+/g,' ').replace(/\s+/g,' ').trim().slice(0,30);
@@ -253,9 +253,10 @@ let loadErr='';
   try{raw=localStorage.getItem(LS)}catch(e){loadErr='read'}
   try{const o=JSON.parse(raw||'{}');S.days=o.days&&typeof o.days==='object'?o.days:{};S.freq=o.freq??'jour';S.name=o.name||'';S.lastBackup=o.lastBackup||'';S.anWin=['7','14','28','tout'].includes(o.anWin)?o.anWin:'14';S.anDate=typeof o.anDate==='string'?o.anDate:'';
     if(Array.isArray(o.tags))S.tags=[...new Set(o.tags.filter(t=>typeof t==='string').map(cleanTag).filter(Boolean))];
-    if(o.lastExp&&okD(o.lastExp.from)&&okD(o.lastExp.to))S.lastExp={from:o.lastExp.from,to:o.lastExp.to}}
+    if(o.lastExp&&okD(o.lastExp.from)&&okD(o.lastExp.to))S.lastExp={from:o.lastExp.from,to:o.lastExp.to};
+    S.bkSkip=okD(o.bkSkip)?o.bkSkip:''}
   catch(e){loadErr='parse';try{localStorage.setItem(LS+'.copie-'+Date.now(),raw)}catch(_){}}}
-const saveLocal=()=>{let ok=false;try{const s=JSON.stringify({days:S.days,freq:S.freq,name:S.name,lastBackup:S.lastBackup,anWin:S.anWin,anDate:S.anDate,tags:S.tags,lastExp:S.lastExp});localStorage.setItem(LS,s);ok=localStorage.getItem(LS)===s}catch(e){}
+const saveLocal=()=>{let ok=false;try{const s=JSON.stringify({days:S.days,freq:S.freq,name:S.name,lastBackup:S.lastBackup,anWin:S.anWin,anDate:S.anDate,tags:S.tags,lastExp:S.lastExp,bkSkip:S.bkSkip});localStorage.setItem(LS,s);ok=localStorage.getItem(LS)===s}catch(e){}
   if(!ok)storeAlert('Attention : tes dernières réponses n\u2019ont pas pu être enregistrées sur cet appareil. Touche ici pour faire une sauvegarde maintenant.');
   else if(!loadErr)storeAlert('');
   return ok};
@@ -278,13 +279,17 @@ function merge(a,b){
   const m={date:a.date||b.date,v:{},ts:{},maj:(a.maj||'')>(b.maj||'')?a.maj:(b.maj||'')};
   for(const k of new Set([...Object.keys(a.ts||{}),...Object.keys(b.ts||{})])){const ta=a.ts?.[k]||'',tb=b.ts?.[k]||'',s=tb>ta?b:a;m.ts[k]=s.ts[k];m.v[k]=s.v?.[k]??null}
   return m}
+function bkAge(){const lb=S.lastBackup;if(!lb||isNaN(Date.parse(lb)))return 'Aucune sauvegarde pour l\u2019instant.';
+  const d=ds(new Date(lb)),t=today();if(d===t)return 'Dernière sauvegarde : aujourd\u2019hui.';if(d===add(t,-1))return 'Dernière sauvegarde : hier.';
+  let n=0,x=d;while(x<t&&n<10000){x=add(x,1);n++}return `Dernière sauvegarde : il y a ${n} jours (${fullD(d)}).`}
+const bkDue=()=>Object.values(S.days).some(filled)&&S.bkSkip!==today()&&!(S.lastBackup&&!isNaN(Date.parse(S.lastBackup))&&ds(new Date(S.lastBackup))===today());
 function pill(){
   const el=$('sync'),has=Object.values(S.days).some(filled),lb=S.lastBackup;let t,w=false;
   if(!has)t='Sur cet appareil';
   else if(!lb){t='Aucune sauvegarde';w=true}
   else{const n=Math.floor((Date.now()-Date.parse(lb))/864e5);t=n<1?'Sauvegardé aujourd\u2019hui':`Sauvegarde : il y a ${n} j`;w=n>=7}
   el.textContent=t;el.classList.toggle('warn',w);
-  const b=$('bk-state');if(b)b.textContent=lb?`Dernière sauvegarde : ${fullD(ds(new Date(lb)))}.`:'Aucune sauvegarde pour l\u2019instant.';
+  const b=$('bk-state');if(b)b.textContent=bkAge();
   const m=missed(),mb=$('miss-badge');mb.hidden=!m.length;mb.textContent=m.length>99?'99+':String(m.length);
   $('t-jour').setAttribute('aria-label',m.length?`Journal, ${m.length} journée${m.length>1?'s':''} non notée${m.length>1?'s':''}`:'Journal')}
 function missed(){const t=today(),out=[];for(let d=JSTART;d<t&&out.length<400;d=add(d,1))if(!filled(S.days[d]))out.push(d);return out}
@@ -302,6 +307,7 @@ function renderForm(){
   $('dsub').textContent=d===t?"Aujourd'hui":d===add(t,-1)?'Hier':fmt(d,{year:'numeric'});
   $('dpick').value=d;$('dpick').max=t;$('next').disabled=d>=t;
   let h='';
+  if(d===t&&bkDue())h+=`<article class="card banner" id="bk-remind"><h3>Sauvegarde du jour</h3><p class="q mut" style="margin:0 0 4px">${esc(bkAge())}</p><p class="q mut" style="margin:0">Choisis « Enregistrer dans Fichiers », puis ton dossier Journal ips.</p><div class="btns"><button id="bk-now" class="btn" type="button">Sauvegarder maintenant</button><button id="bk-skip" class="btn ghost" type="button">Pas aujourd\u2019hui</button></div></article>`;
   const ms=missed().filter(x=>x!==d);
   if(ms.length)h+=`<article class="card banner"><h3>${ms.length} journée${ms.length>1?'s':''} passée${ms.length>1?'s':''} sans réponse</h3><div class="misslist">${ms.slice(-8).map(x=>`<button type="button" data-open="${x}">${esc(cap(fmt(x,{weekday:'short',day:'numeric',month:'short'})))}</button>`).join('')}</div>${ms.length>8?`<p class="q mut" style="margin:8px 0 0">Et ${ms.length-8} plus ancienne${ms.length-8>1?'s':''}, à voir dans Aperçu.</p>`:''}</article>`;
   if(d===t&&new Date().getHours()<14&&val(S.days[add(t,-1)],'nuit')==null){
@@ -495,6 +501,8 @@ $('form').addEventListener('click',e=>{
   if(c){const tg=tagsOf(S.days[S.cur]),t=c.dataset.tag;setVal(S.cur,'tags',tg.includes(t)?tg.filter(x=>x!==t):[...tg,t]);patch();return}
   if(e.target.id==='force'){S.force=S.cur;renderForm();return}
   const o=e.target.closest('[data-open]');if(o){go(o.dataset.open);return}
+  if(e.target.id==='bk-now'){doBackup(true);return}
+  if(e.target.id==='bk-skip'){S.bkSkip=today();saveLocal();$('bk-remind')?.remove();return}
   if(e.target.id==='tag-edit'){S.tagEdit=!S.tagEdit;renderForm();if(S.tagEdit)$('tag-new')?.focus();return}
   const rm=e.target.closest('[data-rm]');if(rm){S.tags.splice(+rm.dataset.rm,1);saveLocal();renderForm();return}
   if(e.target.id==='tag-add')addTag()});
@@ -710,16 +718,17 @@ function importJson(o){if(!o||!o.days||typeof o.days!=='object')return -1;impSki
   if(Array.isArray(o.tags))for(const t of o.tags.map(x=>typeof x==='string'?cleanTag(x):'').filter(Boolean))if(!S.tags.includes(t))S.tags.push(t);let n=0;for(const[d,r]of Object.entries(o.days)){if(!/^\d{4}-\d\d-\d\d$/.test(d)||!r||typeof r!=='object')continue;S.days[d]=merge(S.days[d],{date:d,v:r.v||{},ts:r.ts||{},maj:r.maj||''});n++}return n}
 function afterImport(n){if(n>0){saveLocal();pill();bmsg(`${n} journée${n>1?'s':''} importée${n>1?'s':''}.${impSkip?' Les réponses déjà notées sur cet appareil ont été gardées.':''}`)}else bmsg(n===-2?'Rien de nouveau : ces réponses étaient déjà notées sur cet appareil, elles ont été gardées.':n<0?'Ce contenu ne vient pas du journal.':'Aucune réponse trouvée.')}
 const dl=(blob,name)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)};
-const markBackup=()=>{S.lastBackup=new Date().toISOString();saveLocal();pill();$('bk-ask').hidden=true;bmsg('Sauvegarde notée.')};
-$('bk-save').addEventListener('click',async()=>{
+const markBackup=()=>{S.lastBackup=new Date().toISOString();saveLocal();pill();$('bk-ask').hidden=true;$('bk-remind')?.remove();bmsg('Sauvegarde notée.')};
+async function doBackup(rem){
   const name=`journal-douleur_sauvegarde_${today()}.json`,blob=new Blob([JSON.stringify({app:'journal-douleur',version:1,exported:new Date().toISOString(),tags:S.tags,days:S.days})],{type:MIME.json});
   try{
     if(matchMedia('(pointer:coarse)').matches&&navigator.canShare){const f=new File([blob],name,{type:MIME.json});
-      if(navigator.canShare({files:[f]})){$('bk-ask').hidden=false;bmsg('');
-        try{await navigator.share({files:[f],title:name});markBackup()}catch(e){if(!e||e.name!=='AbortError')dl(blob,name)}
+      if(navigator.canShare({files:[f]})){if(!rem){$('bk-ask').hidden=false;bmsg('')}
+        try{await navigator.share({files:[f],title:name});markBackup()}catch(e){if(!e||e.name!=='AbortError'){dl(blob,name);markBackup()}}
         return}}
     dl(blob,name);markBackup()
-  }catch(e){bmsg('La sauvegarde n\u2019a pas pu être créée.')}});
+  }catch(e){if(rem)storeAlert('La sauvegarde n\u2019a pas pu être créée. Touche ici pour réessayer dans l\u2019onglet Données.');else bmsg('La sauvegarde n\u2019a pas pu être créée.')}}
+$('bk-save').addEventListener('click',()=>doBackup(false));
 $('bk-yes').addEventListener('click',markBackup);
 $('bk-no').addEventListener('click',()=>{$('bk-ask').hidden=true;bmsg('Touche de nouveau « Faire une sauvegarde », puis « Enregistrer dans Fichiers ».')});
 $('bk-file').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;const t=await f.text();let n;try{n=importJson(JSON.parse(t))}catch(err){n=importTable(t)}afterImport(n)});
