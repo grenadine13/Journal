@@ -186,7 +186,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
       <article class="card">
         <h2>Exporter pour l'IPS</h2>
         <p class="q"><b>PDF avec synthèse :</b> la page de l'onglet Analyse, puis le relevé jour par jour avec tes notes, sur quelques pages.</p>
-        <p class="q"><b>Feuilles de l'IPS :</b> ses propres feuilles, datées, avec tes réponses encerclées. Une page par journée notée, plus une par questionnaire rempli.</p>
+        <p class="q"><b>Feuilles de l'IPS par semaine :</b> sa grille de 10 à 0 et son questionnaire sur une seule page par semaine, avec les couleurs, les saignements, les repères et les notes. Une vue d'ensemble ouvre le document.</p>
+        <p class="q"><b>Une feuille par jour :</b> ses feuilles d'origine, réponses encerclées.</p>
         <p class="q"><b>Tableau :</b> pour Excel ou Numbers.</p>
         <div class="presets" id="ex-presets">
           <button type="button" data-p="4s">4 dernières semaines</button>
@@ -200,7 +201,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
         <label class="f">Nom inscrit sur le rapport (facultatif)<input id="ex-name" type="text" autocomplete="name"></label>
         <div class="btns">
           <button id="ex-pdf" class="btn" type="button">PDF avec synthèse</button>
-          <button id="ex-form" class="btn" type="button">Feuilles de l'IPS (PDF)</button>
+          <button id="ex-sem" class="btn" type="button">Feuilles de l'IPS par semaine</button>
+          <button id="ex-form" class="btn ghost" type="button">Une feuille par jour</button>
           <button id="ex-csv" class="btn ghost" type="button">Tableau (CSV)</button>
           <button id="ex-copy" class="btn ghost" type="button">Copier le tableau</button>
         </div>
@@ -708,6 +710,105 @@ function buildFeuilles(){
   for(const[d,p]of feuilles())(p===1?page1:page2)(d,S.days[d]);
   return P.bytes('Échelle horaire et impact fonctionnel de la douleur')}
 
+/* ---------- Export : feuilles de l'IPS condensées (une page par semaine, vue d'ensemble de 6 semaines au plus) ---------- */
+/* La semaine se termine le jour du questionnaire : la 2e feuille porte ainsi sur les 7 jours affichés au-dessus. */
+function decoupe(){
+  const R=rangeDays(),q=R.filter(d=>S.days[d]&&hasB(S.days[d]));
+  if(!R.length||!R.some(d=>filled(S.days[d])))return[];
+  const fin=S.freq!=='jour'?+S.freq:q.length?pd(q.at(-1)).getDay():0;
+  const t=today(),f=R.find(d=>filled(S.days[d])),l=R.filter(d=>d<=t||filled(S.days[d])).at(-1);
+  let e=f;while(pd(e).getDay()!==fin)e=add(e,1);
+  const W=[];for(;;){W.push({fin:e,days:span(add(e,-6),e),q:null,autres:[]});if(e>=l)break;e=add(e,7)}
+  const ecart=(a,b)=>Math.round((pd(a)-pd(b))/864e5);
+  for(const d of q){const i=Math.max(0,Math.min(W.length-1,W.findIndex(w=>ecart(w.fin,d)>=-3))),w=W[i];
+    if(!w.q)w.q=d;else if(Math.abs(ecart(w.fin,d))<=Math.abs(ecart(w.fin,w.q))){w.autres.push(w.q);w.q=d}else w.autres.push(d)}
+  const dans=new Set(R);for(const w of W)w.ok=w.days.map(d=>dans.has(d));
+  return W}
+function buildSemaines(){
+  const W=decoupe(),P=pdfMake(),M=30,XR=P.W-M,ink='#20141a',mut='#666666',band='#7d1a38',rose='#fbe6ec',vif='#d4567a',filet='#dccfd4',bleu='#cfe4ec';
+  const nom=S.name.trim(),suite=[];
+  const ici=new Set(W.flatMap(w=>w.days.filter((d,i)=>w.ok[i])));
+  const compte=t=>[...ici].filter(d=>tagsOf(S.days[d]).includes(t)).length;
+  const reps=[...BLEED,...[...new Set([...S.tags,...[...ici].flatMap(d=>tagsOf(S.days[d]))])].filter(t=>!BLEED.includes(t)).sort((a,b)=>compte(b)-compte(a))];
+  const encours=w=>S.freq!=='jour'&&w.fin>=today();
+  const court=(s,w,z,b)=>{if(tw(s,z,b)<=w)return s;while(s.length>1&&tw(s+'…',z,b)>w)s=s.slice(0,-1);return s.trim()+'…'};
+  const ent=l=>l.replace('(y compris votre emploi et les travaux ménagers)','(emploi, travaux ménagers)');
+  const titre=(t,s)=>{P.add();P.text(t,M,44,15,{bold:true,color:ink});P.text(s,M,58,9.5,{color:'#444444'});P.text(`Nom : ${nom||'______________________________'}`,XR,44,9.5,{align:'right',color:ink})};
+  const pied=()=>{const y=P.H-24;P.text('Gravité',M,y,7,{bold:true,color:ink});COL.forEach((c,i)=>{P.rect(M+32+i*14,y-8,13,10.5,c);P.text(i,M+38.5+i*14,y,7,{bold:true,align:'center',color:CT(i)})});
+    P.rect(M+198,y-8,13,10.5,rose);P.text('Jour de saignement ou de spotting',M+215,y,7,{color:mut})};
+  const carre=(x,y,w,h,v)=>{P.rect(x,y,w,h,COL[v])};
+
+  /* Vue d'ensemble : la même grille de 10 à 0, toutes les journées côte à côte */
+  const ensemble=G=>{
+    const X0=144,ds7=G.flatMap(w=>w.days),okk=G.flatMap(w=>w.ok),dw=Math.min(30,(XR-X0)/ds7.length),mw=dw/4,X1=X0+dw*ds7.length,rh=17.5,on=ds7.filter((d,i)=>okk[i]);
+    titre('Horaire de la douleur : vue d\u2019ensemble',`Du ${fullD(on[0])} au ${fullD(on.at(-1))}. Chaque journée se lit de gauche à droite : AM, PM, Soir, Nuit (celle qui suit la date).`);
+    let y=72;
+    ds7.forEach((d,i)=>{const x=X0+i*dw;if(okk[i]&&isBleed(d))P.rect(x,y,dw,24+11*rh+6+11.5*Math.min(7,reps.length),rose);
+      P.text(fmt(d,{weekday:'narrow'}).toUpperCase(),x+dw/2,y+9,6.5,{align:'center',color:okk[i]?mut:'#bbbbbb'});P.text(pd(d).getDate(),x+dw/2,y+19,7.5,{bold:true,align:'center',color:okk[i]?ink:'#bbbbbb'})});
+    P.text(cap(fmt(ds7[0],{month:'long'}))+(ds7[0].slice(0,7)!==ds7.at(-1).slice(0,7)?' \u2013 '+fmt(ds7.at(-1),{month:'long'}):''),X0-8,y+19,7.5,{bold:true,align:'right',color:ink});
+    y+=24;
+    for(let v=10;v>=0;v--){const yy=y+(10-v)*rh;P.line(X0,yy,X1,yy,v===10?'#999999':'#eee4e8',.4);P.text(v,X0-8,yy+rh/2+3,8.5,{bold:v%5===0,align:'right',color:ink})}
+    P.text('Pire douleur possible',X0-24,y+rh/2+3,7.5,{align:'right',color:mut});P.text('Aucune douleur',X0-24,y+10*rh+rh/2+3,7.5,{align:'right',color:mut});
+    ds7.forEach((d,i)=>{if(okk[i])HOR.forEach(([k],j)=>{const v=val(S.days[d],k);if(v!=null){const x=X0+i*dw+j*mw,yy=y+(10-v)*rh;P.rect(x+.25,yy+1.5,mw-.5,rh-3,COL[v],v<=1?'#b9b0a4':null)}})});
+    const yb=y+11*rh;P.line(X0,yb,X1,yb,'#999999',.5);y=yb+6;
+    const lr=reps.slice(0,7);
+    for(const t of lr){P.text(court(t,X0-M-8,8),X0-8,y+8.5,8,{align:'right',color:ink});P.line(X0,y+11.5,X1,y+11.5,'#eee4e8',.4);
+      ds7.forEach((d,i)=>{if(okk[i]&&tagsOf(S.days[d]).includes(t))P.rect(X0+i*dw+dw/2-3.6,y+2,7.2,7.2,t==='Saignement'?vif:t==='Spotting'?'#ffffff':'#555555',t==='Spotting'?vif:null)});y+=11.5}
+    if(reps.length>7){P.text(`Autres repères : ${court(reps.slice(7).join(', '),400,6.5)}`,X0,y+7,6.5,{color:mut});y+=9}
+    const yt=y;y+=17;P.text('Intensité, soulagement et entrave : un questionnaire par semaine',M,y,9.5,{bold:true,color:ink});P.line(M,y+4,XR,y+4,filet,.6);y+=8;const yq=y;
+    G.forEach((w,i)=>{P.text(w.q?`rempli le ${dm(w.q)}`:encours(w)?`prévu le ${dm(w.fin)}`:'pas de questionnaire',X0+(i+.5)*7*dw,y+7,6.5,{align:'center',color:mut})});y+=10;
+    const lignes=[['pire','PIRE douleur'],['moins','MOINS INTENSE'],['moyenne','EN MOYENNE'],['maintenant','EN CE MOMENT'],['soulagement','SOULAGEMENT'],...ENT.map(([k,l])=>[k,`${k}. ${l.split(' (')[0]}`])],lh=11.6;
+    for(const[k,l]of lignes){P.text(l,X0-8,y+8.4,7.5,{align:'right',color:ink});
+      G.forEach((w,i)=>{const x=X0+i*7*dw+1,v=w.q?val(S.days[w.q],k):null;P.rect(x,y+.6,7*dw-2,lh-1.2,v==null?'#f6f1f3':k==='soulagement'?bleu:COL[v]);P.text(v==null?'–':k==='soulagement'?v+' %':v,x+3.5*dw-1,y+8.4,7.5,{bold:v!=null,align:'center',color:v==null?'#999999':k==='soulagement'?ink:CT(v)})});
+      y+=lh+(k==='soulagement'?3:0)}
+    G.forEach((w,i)=>{if(i){P.line(X0+i*7*dw,72,X0+i*7*dw,yt,'#b9a9b0',.5);P.line(X0+i*7*dw,yq,X0+i*7*dw,y,'#b9a9b0',.5)}});
+    pied()};
+
+  /* Une semaine : première feuille sur sept jours, puis la deuxième feuille */
+  const semaine=w=>{
+    const X0=104,dw=(XR-X0)/7,mw=dw/4,rh=15.4;
+    titre('Horaire de la douleur',`Semaine du ${fmt(w.days[0],{weekday:'long',day:'numeric',month:'long'})} au ${fmt(w.fin,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}. Intensité de la douleur en général selon le moment de la journée. Nuit : celle qui suit la date.`);
+    let y=68;const y0=y;
+    w.days.forEach((d,i)=>{const x=X0+i*dw,on=w.ok[i];if(on&&isBleed(d))P.rect(x,y,dw,27+11*rh,rose);
+      P.text(cap(fmt(d,{weekday:'short',day:'numeric',month:'short'})),x+dw/2,y+11,8.5,{bold:true,align:'center',color:on?ink:'#bbbbbb'});
+      HOR.forEach(([k,l],j)=>P.text(l,x+(j+.5)*mw,y+22.5,7,{bold:true,align:'center',color:on?mut:'#cccccc'}))});
+    y+=27;
+    P.text('10 = Pire douleur',M,y+7,7,{color:mut});P.text('possible',M+13.6,y+15,7,{color:mut});P.text('0 = Aucune',M,y+10*rh+4,7,{color:mut});P.text('douleur',M+9.7,y+10*rh+12,7,{color:mut});
+    for(let v=10;v>=0;v--)P.text(v,X0-6,y+(10-v)*rh+10,8,{bold:true,align:'right',color:ink});
+    w.days.forEach((d,i)=>{if(w.ok[i])HOR.forEach(([k],j)=>{const r=val(S.days[d],k),x=X0+i*dw+j*mw;for(let v=10;v>=0;v--){const yy=y+(10-v)*rh;
+      if(r===v){P.rect(x+2,yy+.8,mw-4,rh-1.6,COL[v],v<=1?'#8f887d':null);P.text(v,x+mw/2,yy+10.3,9,{bold:true,align:'center',color:CT(v)})}else P.text(v,x+mw/2,yy+10,7.5,{align:'center',color:'#b5a9ae'})}})});
+    y+=11*rh;P.line(X0,y,XR,y,'#999999',.5);y+=2;
+    const propres=reps.filter(t=>BLEED.includes(t)||S.tags.includes(t)||w.days.some(d=>tagsOf(S.days[d]).includes(t))).slice(0,7);
+    for(const t of propres){P.text(court(t,X0-M-8,8),X0-6,y+8.6,8,{align:'right',color:ink});
+      w.days.forEach((d,i)=>{if(w.ok[i]&&tagsOf(S.days[d]).includes(t)){const x=X0+i*dw+6,z=dw-12;if(BLEED.includes(t)){P.rect(x,y+1.8,z,8.4,t==='Saignement'?vif:'#ffffff',t==='Spotting'?vif:null)}else P.rect(x+z/2-4,y+2,8,8,'#555555')}});
+      y+=12;P.line(X0,y,XR,y,'#eee4e8',.4)}
+    P.text('Notes',X0-6,y+9.5,8,{align:'right',color:ink});let nl=0;
+    w.days.forEach((d,i)=>{if(!w.ok[i])return;const plus=tagsOf(S.days[d]).filter(t=>!propres.includes(t)),n=[plus.length?'+ '+plus.join(', '):'',noteOf(S.days[d]).trim()].filter(Boolean).join('\n');if(!n)return;let l=wrap(n,dw-6,6.8);if(l.length>5){l=l.slice(0,5);l[4]='… (voir annexe)';suite.push(d)}nl=Math.max(nl,l.length);l.forEach((t,j)=>P.text(t,X0+i*dw+3,y+9+j*8,6.8,{color:ink}))});
+    y+=Math.max(14,nl*8+6);
+    for(let i=0;i<=7;i++)P.line(X0+i*dw,y0,X0+i*dw,y,filet,.6);P.line(X0,y0,XR,y0,filet,.6);P.line(X0,y,XR,y,filet,.6);
+
+    y=Math.max(y+20,408);P.text('Intensité, soulagement et entrave',M,y,12,{bold:true,color:ink});
+    if(!w.q){P.text(encours(w)?`Semaine en cours : questionnaire prévu le ${fmt(w.fin,{weekday:'long',day:'numeric',month:'long'})}.`:'Pas de questionnaire rempli pour cette semaine.',M,y+16,9,{color:mut});pied();return}
+    const e=S.days[w.q];P.text(`Rempli le ${fmt(w.q,{weekday:'long',day:'numeric',month:'long'})}. Porte sur la dernière semaine.${w.autres.length>2?` ${w.autres.length} autres remplis autour de cette date.`:w.autres.length?` Aussi rempli le ${w.autres.map(dm).join(' et le ')}.`:''}`,XR,y,8.5,{align:'right',color:mut});P.line(M,y+5,XR,y+5,filet,.6);y+=17;
+    const ligne=(x,yy,lw,cw,h,l,k)=>{P.text(l,x,yy+h/2+2.8,8,{bold:true,color:ink});const r=val(e,k),pc=k==='soulagement';
+      for(let n=0;n<=10;n++){const v=pc?n*10:n,cx=x+lw+n*cw;if(r===v){P.rect(cx+1.5,yy+1,cw-3,h-2,pc?bleu:COL[n],pc||n<=1?'#8f887d':null);P.text(v,cx+cw/2,yy+h/2+3.1,pc?8:9,{bold:true,align:'center',color:pc?ink:CT(n)})}else P.text(v,cx+cw/2,yy+h/2+2.8,7.5,{align:'center',color:'#a3969c'})}};
+    const bornes=(x,yy,lw,cw,a,b)=>{P.text(a,x+lw+2,yy,6.8,{color:mut});P.text(b,x+lw+11*cw-2,yy,6.8,{align:'right',color:mut})};
+    const LG=94,CG=22.4,XD=404,LD=150,CD=18.9;let a=y,b=y;
+    bornes(M,a,LG,CG,'Aucune douleur','Pire douleur possible');a+=3;
+    for(const[k,l]of[['pire','PIRE douleur'],['moins','MOINS INTENSE'],['moyenne','EN MOYENNE'],['maintenant','EN CE MOMENT']]){ligne(M,a,LG,CG,18,l,k);a+=18}
+    a+=12;bornes(M,a,LG,CG,'Aucun soulagement','Soulagement complet');a+=3;ligne(M,a,LG,CG,18,'SOULAGEMENT (%)','soulagement');
+    bornes(XD,b,LD,CD,'Aucune entrave','Entrave complète');b+=3;
+    for(const[k,l]of ENT){ligne(XD,b,LD,CD,16.5,`${k}. ${ent(l)}`,k);b+=16.5}
+    P.text('Pain Research Group, MD Anderson Cancer Center, 1997',XR,P.H-24,7,{align:'right',color:mut});pied()};
+
+  if(W.length>1){const g=Math.ceil(W.length/6),k=Math.ceil(W.length/g);for(let i=0;i<W.length;i+=k)ensemble(W.slice(i,i+k))}
+  W.forEach(semaine);
+  if(suite.length){let y=1e9;for(const d of suite)for(const[i,l]of wrap([tagsOf(S.days[d]).length?'Repères : '+tagsOf(S.days[d]).join(', '):'',noteOf(S.days[d]).trim()].filter(Boolean).join('\n'),XR-M-120,8.5).entries()){
+    if(y>P.H-50){titre('Annexe : notes complètes','Notes trop longues pour la page de la semaine.');y=82}
+    if(!i){y+=4;P.text(cap(fmt(d,{weekday:'short',day:'numeric',month:'short',year:'numeric'})),M,y,8.5,{bold:true,color:ink})}P.text(l,M+120,y,8.5,{color:ink});y+=11.5}}
+  for(let i=0;i<P.count;i++){P.on(i);P.text(`Page ${i+1} / ${P.count}`,XR,P.H-13,7,{align:'right',color:mut})}
+  return P.bytes('Feuilles de l\u2019IPS par semaine : horaire de la douleur et impact fonctionnel')}
+
 /* ---------- Export : actions ---------- */
 const msg=t=>{$('ex-msg').textContent=t};
 function initExport(){
@@ -733,6 +834,9 @@ async function save(ext,data,base,done){
   if(!rangeDays().length){msg('Choisis une période.');return}
   try{const ok=await deliver(fname(ext,base),data(),ext);if(ok)noteExp();msg(ok?(done||'Fichier prêt.'):'Envoi annulé.')}catch(e){msg('Le fichier n\u2019a pas pu être créé ici : utilise « Copier le tableau ».')}}
 $('ex-pdf').addEventListener('click',()=>save('pdf',buildPDF));
+$('ex-sem').addEventListener('click',()=>{
+  const w=decoupe();if(rangeDays().length&&!w.length){msg('Aucune réponse dans cette période.');return}
+  const q=w.filter(x=>x.q).length;save('pdf',buildSemaines,'feuilles-ips-semaines',`Fichier prêt : ${w.length} semaine${w.length>1?'s':''}, ${q} questionnaire${q>1?'s':''}.`)});
 $('ex-form').addEventListener('click',()=>{
   const f=feuilles();if(rangeDays().length&&!f.length){msg('Aucune réponse dans cette période.');return}
   const q=f.filter(x=>x[1]===2).length,h=f.length-q,v=rangeDays().filter(d=>!filled(S.days[d])).length,pl=(n,a,b)=>`${n} ${n>1?b:a}`;
