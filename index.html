@@ -110,6 +110,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .dlabel input[type=date]{min-height:0}
 .tab{position:relative}
 .badge{position:absolute;top:3px;right:4px;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--acc);color:#20141a;font-size:12px;font-weight:800;line-height:20px;text-align:center}
+.alert[hidden]{display:none}
 .alert{position:sticky;top:env(safe-area-inset-top);z-index:30;display:block;width:100%;border:0;text-align:left;background:#b93b37;color:#fff;padding:12px 14px;font-size:14px;font-weight:600}
 .misslist{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .misslist button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px}
@@ -184,7 +185,9 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
       </article>
       <article class="card">
         <h2>Exporter pour l'IPS</h2>
-        <p class="q">Le PDF s'ouvre sur une page de synthèse (celle de l'onglet Analyse), puis reprend jour par jour les mêmes questions et les mêmes échelles que le formulaire papier, avec tes notes. Le tableau s'ouvre dans Excel ou Numbers.</p>
+        <p class="q"><b>PDF avec synthèse :</b> la page de l'onglet Analyse, puis le relevé jour par jour avec tes notes, sur quelques pages.</p>
+        <p class="q"><b>Feuilles de l'IPS :</b> ses propres feuilles, datées, avec tes réponses encerclées. Une page par journée notée, plus une par questionnaire rempli.</p>
+        <p class="q"><b>Tableau :</b> pour Excel ou Numbers.</p>
         <div class="presets" id="ex-presets">
           <button type="button" data-p="4s">4 dernières semaines</button>
           <button type="button" data-p="last" id="ex-plast" hidden>Depuis le dernier export</button>
@@ -196,7 +199,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
         </div>
         <label class="f">Nom inscrit sur le rapport (facultatif)<input id="ex-name" type="text" autocomplete="name"></label>
         <div class="btns">
-          <button id="ex-pdf" class="btn" type="button">Télécharger le PDF</button>
+          <button id="ex-pdf" class="btn" type="button">PDF avec synthèse</button>
+          <button id="ex-form" class="btn" type="button">Feuilles de l'IPS (PDF)</button>
           <button id="ex-csv" class="btn ghost" type="button">Tableau (CSV)</button>
           <button id="ex-copy" class="btn ghost" type="button">Copier le tableau</button>
         </div>
@@ -528,28 +532,31 @@ function tsv(){return[HEAD,...tableRows(',')].map(r=>r.map(s=>s.replace(/\t/g,' 
 
 /* ---------- Export : PDF (Helvetica, format Lettre paysage) ---------- */
 const cx=document.createElement('canvas').getContext('2d');
-const tw=(s,size,bold)=>{cx.font=`${bold?'bold ':''}100px Helvetica, Arial, "Liberation Sans", sans-serif`;return cx.measureText(String(s)).width*size/100};
+const tw=(s,size,bold,serif)=>{cx.font=`${bold?'bold ':''}100px ${serif?'"Times New Roman", Times, "Liberation Serif", serif':'Helvetica, Arial, "Liberation Sans", sans-serif'}`;if(serif)return[...String(s)].reduce((w,ch)=>w+cx.measureText(ch).width,0)*size/100;return cx.measureText(String(s)).width*size/100};
 const CP={0x2212:0x2D,0x2265:0x3E,0x2019:0x92,0x2018:0x91,0x201C:0x93,0x201D:0x94,0x2013:0x96,0x2014:0x97,0x2026:0x85,0x153:0x9C,0x152:0x8C,0x20AC:0x80,0x2022:0x95,0x202F:0xA0,0x2009:0x20};
 function pstr(s){let o='';for(const ch of String(s)){let c=ch.codePointAt(0);if(!((c>=32&&c<127)||(c>=160&&c<256)))c=CP[c]??(c===9||c===10||c===13?32:63);const x=String.fromCharCode(c);o+=x==='('||x===')'||x==='\\'?'\\'+x:x}return o}
-function pdfMake(){
-  const W=792,H=612,pages=[];let c=null;
+function pdfMake(W=792,H=612){
+  const pages=[];let c=null;
   const n=x=>String(Math.round(x*100)/100);
   const rgb=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(3)).join(' ');
   return{W,H,
     add(){c=[];pages.push(c)},on(i){c=pages[i]},get count(){return pages.length},
     rect(x,y,w,h,fill,stroke){if(fill)c.push(rgb(fill)+' rg');if(stroke)c.push(rgb(stroke)+' RG 0.5 w');c.push(`${n(x)} ${n(H-y-h)} ${n(w)} ${n(h)} re ${fill&&stroke?'B':fill?'f':'S'}`)},
     line(x1,y1,x2,y2,color,lw){c.push(`${rgb(color||'#000000')} RG ${n(lw||.5)} w ${n(x1)} ${n(H-y1)} m ${n(x2)} ${n(H-y2)} l S`)},
-    text(s,x,y,size,o={}){s=String(s);const w=tw(s,size,o.bold);if(o.align==='center')x-=w/2;else if(o.align==='right')x-=w;c.push(`BT /${o.bold?'F2':'F1'} ${n(size)} Tf ${rgb(o.color||'#000000')} rg ${n(x)} ${n(H-y)} Td (${pstr(s)}) Tj ET`)},
+    oval(x,y,rx,ry,color,lw){const k=.5523,Y=H-y,p=(a,b)=>`${n(x+a*rx)} ${n(Y+b*ry)}`;c.push(`${rgb(color)} RG ${n(lw||1)} w ${p(1,0)} m ${p(1,k)} ${p(k,1)} ${p(0,1)} c ${p(-k,1)} ${p(-1,k)} ${p(-1,0)} c ${p(-1,-k)} ${p(-k,-1)} ${p(0,-1)} c ${p(k,-1)} ${p(1,-k)} ${p(1,0)} c S`)},
+    text(s,x,y,size,o={}){s=String(s);const w=tw(s,size,o.bold,o.serif);if(o.align==='center')x-=w/2;else if(o.align==='right')x-=w;c.push(`BT /${o.serif?(o.bold?'F4':'F3'):o.bold?'F2':'F1'} ${n(size)} Tf ${rgb(o.color||'#000000')} rg ${n(x)} ${n(H-y)} Td (${pstr(s)}) Tj ET`)},
     bytes(title){
       let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const off=[];const np=pages.length;
       const obj=(i,b)=>{off[i]=out.length;out+=`${i} 0 obj\n${b}\nendobj\n`};
       obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
-      obj(2,`<< /Type /Pages /Kids [${pages.map((_,i)=>`${6+2*i} 0 R`).join(' ')}] /Count ${np} >>`);
+      obj(2,`<< /Type /Pages /Kids [${pages.map((_,i)=>`${8+2*i} 0 R`).join(' ')}] /Count ${np} >>`);
       obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
       obj(4,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
       obj(5,`<< /Title (${pstr(title)}) /Producer (Journal de la douleur) >>`);
-      pages.forEach((ops,i)=>{const s=ops.join('\n');obj(6+2*i,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${7+2*i} 0 R >>`);obj(7+2*i,`<< /Length ${s.length} >>\nstream\n${s}\nendstream`)});
-      const N=6+2*np,xr=out.length;
+      obj(6,'<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>');
+      obj(7,'<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>');
+      pages.forEach((ops,i)=>{const s=ops.join('\n');obj(8+2*i,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 6 0 R /F4 7 0 R >> >> /Contents ${9+2*i} 0 R >>`);obj(9+2*i,`<< /Length ${s.length} >>\nstream\n${s}\nendstream`)});
+      const N=8+2*np,xr=out.length;
       out+=`xref\n0 ${N}\n0000000000 65535 f \n`;for(let i=1;i<N;i++)out+=String(off[i]).padStart(10,'0')+' 00000 n \n';
       out+=`trailer\n<< /Size ${N} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
       const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return u}}}
@@ -663,6 +670,44 @@ function buildPDF(){
   const np=P.count;for(let i=0;i<np;i++){P.on(i);P.text('Journal de la douleur',X0,H-M+12,7,{color:'#777777'});P.text(`Page ${i+1} / ${np}`,W-M,H-M+12,7,{align:'right',color:'#777777'})}
   return P.bytes(TITLE)}
 
+/* ---------- Export : feuilles au format de l'IPS (Lettre portrait, une feuille par page du formulaire) ---------- */
+const hasH=e=>HOR.some(h=>val(e,h[0])!=null);
+const notesOf=e=>[tagsOf(e).join(', '),noteOf(e).trim()].filter(Boolean).join(' · ');
+const feuilles=()=>{const a=[];for(const d of rangeDays()){const e=S.days[d];if(!filled(e))continue;if(hasH(e)||notesOf(e))a.push([d,1]);if(hasB(e))a.push([d,2])}return a};
+function buildFeuilles(){
+  const P=pdfMake(612,792),INK='#1b3fa0';
+  const entete=(d,serif)=>{const o={serif};P.text(`Nom : ${S.name.trim()||'______________________________'}`,72,46,10.5,o);P.text(`Date : ${fmt(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}`,556,46,10.5,{serif,bold:true,align:'right'})};
+  const rond=(x,y,size,rx,ry)=>P.oval(x,y-size*.35,rx,ry,INK,1.5);
+  const riche=(h,x,y,w,size,lh,retrait)=>{let cx0=x,b=false;for(const t of h.split(/(<\/?b>)/)){if(t==='<b>'){b=true;continue}if(t==='</b>'){b=false;continue}
+      for(const m of t.match(/\s+|\S+/g)||[]){if(/^\s/.test(m)){cx0+=tw(' ',size,b,true);continue}const mw=tw(m,size,b,true);if(cx0+mw>x+w&&!/^[.,?]/.test(m)){y+=lh;cx0=x+(retrait||0)}P.text(m,cx0,y,size,{bold:b,serif:true});cx0+=mw}}return y};
+  const page1=(d,e)=>{
+    P.add();entete(d,false);
+    P.text('Indiquez l\u2019intensité de votre douleur en général selon le moment de la journée.',90,81,10.8);P.text('0 = aucune douleur',90,95,10.8);P.text('10 = douleur maximale',90,109,10.8);
+    P.rect(92,126,456,526,null,'#222222');P.text('Horaire de la douleur',318,153,18.5,{bold:true,align:'center'});
+    HOR.forEach(([k,l],i)=>{const x=[155,262,372,475][i],v=val(e,k);P.text(l,x,186,17.5,{bold:true,align:'center'});
+      for(let n=10;n>=0;n--){const y=219+(10-n)*33.3;P.text(n,x,y,16.5,{align:'center'});if(v===n)rond(x,y,16.5,15,14)}});
+    P.text('0',152,617,14,{bold:true,align:'center'});P.text('= Aucune douleur',167,617,14,{bold:true});P.text('10',152,637,14,{bold:true,align:'center'});P.text('= Pire douleur possible',167,637,14,{bold:true});
+    P.text(`Nuit : nuit ${nuitDe(d)}`,92,667,8.5,{color:'#555555'});
+    const nt=notesOf(e);if(nt){let l=wrap('Notes de la journée (ajout, hors formulaire) : '+nt,456,9);if(l.length>8){l=l.slice(0,8);l[7]=l[7].replace(/.{0,42}$/,'… (suite dans le PDF avec synthèse)')}l.forEach((t,i)=>P.text(t,92,684+i*12,9,{color:'#222222'}))}};
+  const page2=(d,e)=>{
+    P.add();entete(d,true);const T={serif:true},s=10.8;let y=74;
+    for(const[k,q]of INT){const v=val(e,k);y=riche(q,71,y,488,s,12.5,/MOYENNE|MOMENT/.test(q)?14:0);
+      P.text('Aucune',145,y+13,s,{serif:true,align:'right'});P.text('douleur',145,y+25.5,s,{serif:true,align:'right'});P.text('Pire douleur',484,y+13,s,T);P.text('possible',484,y+25.5,s,T);
+      for(let n=0;n<=10;n++){const x=163+n*28.8;P.text(n,x,y+24,s,{serif:true,align:'center'});if(v===n)rond(x,y+24,s,10,9)}
+      y+=49.5}
+    y=riche('Au cours de la dernière semaine, dans quelle mesure vos traitements ou vos médicaments contre la douleur vous ont-ils procuré un soulagement?',73,y,488,s,12.5);
+    y=riche('Veuillez encercler le pourcentage correspondant le mieux au <b>SOULAGEMENT</b> que vous avez obtenu.',73,y+12.5,488,s,12.5)+24;
+    P.text('Aucun soulagement',73,y,s,T);P.text('Soulagement complet',559,y,s,{serif:true,align:'right'});
+    for(let n=0;n<=10;n++){const x=172.5+n*26.8;P.text(n*10+' %',x,y,10,{serif:true,align:'center'});if(val(e,'soulagement')===n*10)rond(x,y,10,n===0?10.5:n===10?15:13,8.5)}
+    y=riche('Encerclez le chiffre indiquant à quel point la douleur a entravé différents aspects de votre vie au cours de la dernière semaine.',71,y+25,488,s,12.5)+26;
+    for(const[k,l]of ENT){const v=val(e,k);P.text(`${k}.`,93,y,s,{serif:true,bold:true});P.text(l,115,y,s,{serif:true,bold:true});
+      P.text('Aucune entrave',88,y+14,s,T);P.text('Entrave complète',400,y+14,s,T);
+      for(let n=0;n<=10;n++){const x=169+n*21.5;P.text(n,x,y+14,s,{serif:true,align:'center'});if(v===n)rond(x,y+14,s,8.8,7.5)}
+      y+=37.5}
+    P.text('Pain Research Group, MD Anderson Cancer Center, 1997',556,y+14,s,{serif:true,align:'right'})};
+  for(const[d,p]of feuilles())(p===1?page1:page2)(d,S.days[d]);
+  return P.bytes('Échelle horaire et impact fonctionnel de la douleur')}
+
 /* ---------- Export : actions ---------- */
 const msg=t=>{$('ex-msg').textContent=t};
 function initExport(){
@@ -677,17 +722,21 @@ $('ex-presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]'
   $('ex-from').value=f;$('ex-to').value=t;msg(`Période : du ${fullD(f)} au ${fullD(t)}.`)});
 const noteExp=()=>{const a=rangeDays();if(a.length){S.lastExp={from:a[0],to:a.at(-1)};saveLocal()}};
 $('ex-name').addEventListener('input',e=>{S.name=e.target.value;saveLocal()});
-const fname=ext=>{const a=rangeDays();return `journal-douleur_${a[0]||today()}_au_${a.at(-1)||today()}.${ext}`};
+const fname=(ext,base)=>{const a=rangeDays();return `${base||'journal-douleur'}_${a[0]||today()}_au_${a.at(-1)||today()}.${ext}`};
 const MIME={pdf:'application/pdf',csv:'text/csv;charset=utf-8',json:'application/json'};
 async function deliver(name,data,ext){
   const blob=new Blob([data],{type:MIME[ext]});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare){const f=new File([blob],name,{type:MIME[ext]});
     if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return true}catch(e){if(e&&e.name==='AbortError')return false}}}
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return true}
-async function save(ext,data){
+async function save(ext,data,base,done){
   if(!rangeDays().length){msg('Choisis une période.');return}
-  try{const ok=await deliver(fname(ext),data(),ext);if(ok)noteExp();msg(ok?'Fichier prêt.':'Envoi annulé.')}catch(e){msg('Le fichier n\u2019a pas pu être créé ici : utilise « Copier le tableau ».')}}
+  try{const ok=await deliver(fname(ext,base),data(),ext);if(ok)noteExp();msg(ok?(done||'Fichier prêt.'):'Envoi annulé.')}catch(e){msg('Le fichier n\u2019a pas pu être créé ici : utilise « Copier le tableau ».')}}
 $('ex-pdf').addEventListener('click',()=>save('pdf',buildPDF));
+$('ex-form').addEventListener('click',()=>{
+  const f=feuilles();if(rangeDays().length&&!f.length){msg('Aucune réponse dans cette période.');return}
+  const q=f.filter(x=>x[1]===2).length,h=f.length-q,v=rangeDays().filter(d=>!filled(S.days[d])).length,pl=(n,a,b)=>`${n} ${n>1?b:a}`;
+  save('pdf',buildFeuilles,'feuilles-ips',`Fichier prêt : ${pl(h,'feuille horaire','feuilles horaires')} et ${pl(q,'questionnaire','questionnaires')}.${v?` ${pl(v,'journée sans réponse n\u2019a','journées sans réponse n\u2019ont')} pas de feuille.`:''}`)});
 $('ex-csv').addEventListener('click',()=>save('csv',csv));
 $('ex-copy').addEventListener('click',async()=>{
   if(!rangeDays().length){msg('Choisis une période.');return}
