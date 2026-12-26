@@ -440,18 +440,20 @@ function lieux(list){
   const L=list.filter(d=>LIEUX.every(l=>val(S.days[d],l[0])!=null)).map(d=>({d,b:val(S.days[d],'bassin'),g:val(S.days[d],'genoux'),n:val(S.days[d],'nuit')}));
   if(!L.length)return null;
   const c=a=>({n:a.length,b:a.filter(x=>x.b>x.g).length,g:a.filter(x=>x.g>x.b).length,e:a.filter(x=>x.g===x.b).length});
-  return{n:L.length,b:avg(L.map(x=>x.b)),g:avg(L.map(x=>x.g)),c:c(L),hi:c(L.filter(x=>x.n>=7))}}
+  const mb=avg(L.map(x=>x.b)),H=L.filter(x=>x.b>mb).map(x=>x.g),K=L.filter(x=>x.b<=mb).map(x=>x.g);
+  return{lien:H.length>=4&&K.length>=4?{h:avg(H),k:avg(K),nh:H.length,nk:K.length}:null,n:L.length,b:mb,g:avg(L.map(x=>x.g)),c:c(L),hi:c(L.filter(x=>x.n>=7))}}
 function lieuxTxt(list){
   const l=lieux(list);if(!l)return[];
   const f=n=>`${n} fois`,q=c=>[c.b?`bassin plus fort ${f(c.b)}`:'',c.g?`genoux plus forts ${f(c.g)}`:'',c.e?`égalité ${f(c.e)}`:''].filter(Boolean).join(', ');
   const out=[`Pire douleur du jour par endroit : bassin ${dec(l.b)}, genoux ${dec(l.g)} en moyenne (${l.n} jour${l.n>1?'s':''} coté${l.n>1?'s':''}; ${q(l.c)}).`];
   if(l.hi.n)out.push(l.hi.n>1?`Sur les ${l.hi.n} journées dont la nuit est à 7 ou plus : ${q(l.hi)}.`:`La seule journée cotée dont la nuit est à 7 ou plus : ${l.hi.b?'bassin plus fort':l.hi.g?'genoux plus forts':'bassin et genoux à égalité'}.`);
+  if(l.lien){const x=l.lien,e=x.h-x.k;out.push(`Quand le bassin fait plus mal que d\u2019habitude, les genoux sont à ${dec(x.h)} en moyenne, contre ${dec(x.k)} les autres jours (${x.nh} et ${x.nk} jours) : ${e>=1?'les deux douleurs montent ensemble':e<=-1?'les genoux font moins mal ces jours-là':'les genoux ne suivent pas nettement le bassin'}.`)}
   return out}
 function lieuxCmp(c){
   const[b,g]=c.lx;if(!b||!g)return'';
-  if(b.dir<0&&g.dir>=0)return'Le bassin s\u2019améliore, mais pas les genoux : la douleur moyenne sous-estime alors l\u2019effet du changement sur la douleur pelvienne, et les genoux demandent leur propre évaluation.';
+  if(b.dir<0&&g.dir>=0)return'Le bassin s\u2019améliore, mais pas les genoux : la douleur moyenne sous-estime alors l\u2019effet du changement sur la douleur pelvienne. Les genoux ne suivent pas le bassin : à signaler à l\u2019IPS.';
   if(g.dir<0&&b.dir>=0)return'Les genoux s\u2019améliorent, mais pas le bassin : la baisse ne vient pas de la douleur pelvienne.';
-  if(b.dir<0&&g.dir<0)return'Le bassin et les genoux s\u2019améliorent ensemble.';
+  if(b.dir<0&&g.dir<0)return'Le bassin et les genoux s\u2019améliorent ensemble, ce qui appuie un lien entre les deux douleurs.';
   return''}
 function stats(list){
   const E=list.map(d=>S.days[d]).filter(e=>e&&filled(e)),B=E.filter(hasB);
