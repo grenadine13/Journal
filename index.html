@@ -660,17 +660,17 @@ function synth(P,list,subline){
   P.text(subline,M,y,9,{color:'#444444'});y+=10;
   P.text('Synthèse calculée à partir des réponses. Calculs descriptifs : l\u2019interprétation revient à l\u2019IPS.',M,y+4,8,{color:mut});
   // Colonne gauche
-  let a=y+30;
-  {const F=faits(list);if(F.w){const ls=[...F.out,...lieuxTxt(list),...marquesTxt(list)].flatMap(t=>wrap(t,CW-16,8)),h=20+ls.length*10.4+4;P.rect(C1,a-11,CW,h,'#fdf1e3','#e07836');P.text(titreMoment(F.w),C1+8,a+3,10.5,{bold:true,color:'#7d1a38'});ls.forEach((l,i)=>P.text(l,C1+8,a+15.5+i*10.4,8,{color:ink}));a+=h+8}}
+  let a=y+30,dense=false;
+  {const F=faits(list);if(F.w){let ls=[...F.out,...lieuxTxt(list),...marquesTxt(list)].flatMap(t=>wrap(t,CW-16,8)),z=8,il=10.4;dense=ls.length>=10;if(dense){z=7.6;il=9.4;ls=[...F.out,...lieuxTxt(list),...marquesTxt(list)].flatMap(t=>wrap(t,CW-16,z))}const h=20+ls.length*il+4;P.rect(C1,a-11,CW,h,'#fdf1e3','#e07836');P.text(titreMoment(F.w),C1+8,a+3,10.5,{bold:true,color:'#7d1a38'});ls.forEach((l,i)=>P.text(l,C1+8,a+15.5+i*il,z,{color:ink}));a+=h+(dense?5:8)}}
   head(C1,a,'Portrait de la période');a+=18;
   const L=[['Jours notés',`${st.n} sur ${list.length}`],['Douleur moyenne (toutes les cases, sur 10)',D(st.mean)],['Pic quotidien moyen',st.peak==null?'–':`${D(st.peak)} (${st.hi} jour${st.hi>1?'s':''} à 7 ou plus)`],
     ['Questionnaires remplis',String(st.nB)],['Gravité et entrave BPI moyennes',`${D(st.sev)} et ${D(st.int)}`],['Écart pire \u2013 moins intense',st.ecart==null?'–':`${D(st.ecart)} points (pire ${D(st.pire)}, moins ${D(st.moins)})`],['Soulagement moyen',st.rel==null?'–':Math.round(st.rel)+' %'],['Jours avec un médicament contre la douleur',`${st.medJ} sur ${st.nj}`]];
-  for(const[k,v]of L){P.text(k,C1,a,8.5,{color:ink});P.text(v,C1+190,a,8.5,{bold:true,color:ink});a+=11.8}
+  for(const[k,v]of L){P.text(k,C1,a,8.5,{color:ink});P.text(v,C1+190,a,8.5,{bold:true,color:ink});a+=dense?10.6:11.8}
   const md=st.med.filter(m=>m.n);if(md.length){a+=2;a+=para(C1,a,`Repères notés : ${md.map(m=>`${m.t} ${m.n} jour${m.n>1?'s':''}`).join(', ')} (médicaments : repère seulement, ils sont pris les jours douloureux).`,7.5)}
-  a+=12;head(C1,a,'Rythme de la journée (moyenne sur 10)');a+=10;
-  HOR.forEach(([k,l],i)=>{bar(C1,a,l,st.mom[i]);a+=13.5});
-  if(st.nB){a+=14;head(C1,a,'Entrave par sphère (moyenne sur 10)');a+=10;
-    const pas=Math.max(11.2,Math.min(13,(P.H-M-10-a)/7));st.dom.filter(x=>x.m!=null).sort((p,q)=>q.m-p.m).forEach(x=>{bar(C1,a,`${x.k}. ${x.l.split(' (')[0]}`,x.m,x.hi/x.n>=.5?'  *':'');a+=pas});
+  a+=dense?9:12;head(C1,a,'Rythme de la journée (moyenne sur 10)');a+=dense?8:10;
+  HOR.forEach(([k,l],i)=>{bar(C1,a,l,st.mom[i]);a+=dense?12:13.5});
+  if(st.nB){a+=14;head(C1,a,'Entrave par sphère (moyenne sur 10)');a+=dense?8:10;
+    const pas=Math.max(11.4,Math.min(13,(P.H-M-10-a)/7));st.dom.filter(x=>x.m!=null).sort((p,q)=>q.m-p.m).forEach(x=>{bar(C1,a,`${x.k}. ${x.l.split(' (')[0]}`,x.m,x.hi/x.n>=.5?'  *':'');a+=pas});
     a+=pas<13?7.5:8;para(C1,a,'* 5 ou plus dans au moins la moitié des questionnaires.',7.5)}
   // Colonne droite
   let b=y+30;head(C2,b,'Lien avec les saignements');b+=12;
