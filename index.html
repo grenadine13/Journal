@@ -386,7 +386,7 @@ function renderApercu(){
   for(const r of rows){
     if(typeof r==='string'){h+=`<tr class="gap"><th class="rh mut" style="font-size:12px;color:var(--mut)">${r}</th>${days.map(()=>'<td></td>').join('')}</tr>`;continue}
     h+=`<tr><th class="rh">${r[0]}</th>${days.map(d=>{const v=r[1](S.days[d]);if(v==null)return `<td><button type="button" data-open="${d}" aria-label="${esc(longD(d))}, ${r[0]} : vide"></button></td>`;const i=Math.round(v);const sm=MK[r[0]]&&sousOf(S.days[d]).includes(MK[r[0]]);return `<td><button type="button" class="v${sm?' sm':''}" data-open="${d}" style="--c:${COL[i]};--ct:${CT(i)}" aria-label="${esc(longD(d))}, ${r[0]} : ${dec(v)}${sm?', sous médicament':''}">${Number.isInteger(v)?v:dec(v)}</button></td>`}).join('')}</tr>`}
-  h+=`</tbody></table></div><div class="scaleleg">0${COL.map((c,i)=>`<i style="background:${c};color:${CT(i)}">${i}</i>`).join('')}10</div><p class="legend">« Entrave » = moyenne des items A à G (au moins 4 répondus).${anyS?' <i class="dotleg"></i> = sous médicament.':''}</p></article>`;
+  h+=`</tbody></table></div><div class="scaleleg">0${COL.map((c,i)=>`<i style="background:${c};color:${CT(i)}">${i}</i>`).join('')}10</div>${anyS?'<p class="legend"><i class="dotleg"></i> <b>Point blanc = sous médicament</b> : un médicament contre la douleur agissait à ce moment. La cote est la douleur ressentie malgré lui.</p>':''}<p class="legend">« Entrave » = moyenne des items A à G (au moins 4 répondus).</p></article>`;
   if(list.length){h+=`<article class="card"><h2>Journées</h2><ul class="days">${list.slice().reverse().map(d=>{const e=S.days[d];const hs=HOR.map(([k,l])=>`${l} ${val(e,k)??'–'}`).join(' · ');const nt=[tagsOf(e).join(', '),mkTxt(e),noteOf(e).trim()].filter(Boolean).join(' — ');return `<li><button type="button" data-open="${d}"><b>${esc(longD(d))}</b><span>${hs}${hasB(e)?` · questionnaire ${BK.filter(k=>val(e,k)!=null).length}/12`:''}</span>${nt?`<span>${esc(nt.length>140?nt.slice(0,140)+'…':nt)}</span>`:''}</button></li>`}).join('')}</ul></article>`}
   $('apercu').innerHTML=h;
   const hs=$('hs');if(hs)hs.scrollLeft=hs.scrollWidth}
@@ -713,7 +713,8 @@ function buildPDF(){
   const thead=()=>{let x=X0;const gs=[];for(const c of C){const g=gs.at(-1);if(c.g&&g&&g.g===c.g)g.w+=c.w;else gs.push({g:c.g,x,w:c.w});x+=c.w}
     for(const g of gs)if(g.g){P.rect(g.x,y,g.w,13,'#f3e6ea');P.text(g.g,g.x+g.w/2,y+9.3,7,{bold:true,align:'center',color:'#5a1229'})}
     y+=13;x=X0;P.rect(X0,y,TW,14,'#7d1a38');for(const c of C){P.text(c.l,c.al==='l'?x+4:x+c.w/2,y+9.7,7.5,{bold:true,color:'#ffffff',align:c.al==='l'?'left':'center'});x+=c.w}y+=14};
-  const page=first=>{P.add();y=M;
+  const avecS=used.some(d=>sousOf(S.days[d]).length),legS=yy=>{if(!avecS)return;const t='= sous médicament (douleur ressentie malgré lui)',w=tw(t,8);P.text(t,W-M,yy,8,{align:'right',color:'#444444'});P.oval(W-M-w-7,yy-2.7,2.4,2.4,'#20141a',.8,'#ffffff')};
+  const page=first=>{P.add();y=M;legS(y+11);
     if(first){P.text('Relevé quotidien',X0,y+12,13,{bold:true,color:'#20141a'});y+=27;
       P.text(`Jours avec au moins une réponse : ${used.length} sur ${days.length} · Douleur moyenne (toutes les cases) : ${avgS(hv)} · Gravité BPI moyenne : ${avgS(sv)} · Entrave BPI moyenne : ${avgS(iv)}`,X0,y,9,{color:'#444444'});y+=12;
       if(days.length>=2&&used.length>=2){y+=8;y+=pdfTrend(P,X0,y,TW,days)+10}}
@@ -777,7 +778,8 @@ function buildFeuilles(){
     P.text('Indiquez l\u2019intensité de votre douleur en général selon le moment de la journée.',90,81,10.8);P.text('0 = aucune douleur',90,95,10.8);P.text('10 = douleur maximale',90,109,10.8);
     P.rect(92,126,456,526,null,'#222222');P.text('Horaire de la douleur',318,153,18.5,{bold:true,align:'center'});
     HOR.forEach(([k,l],i)=>{const x=[155,262,372,475][i],v=val(e,k);P.text(l,x,186,17.5,{bold:true,align:'center'});
-      for(let n=10;n>=0;n--){const y=219+(10-n)*33.3;P.text(n,x,y,16.5,{align:'center'});if(v===n)rond(x,y,16.5,15,14)}});
+      for(let n=10;n>=0;n--){const y=219+(10-n)*33.3;P.text(n,x,y,16.5,{align:'center'});if(v===n){rond(x,y,16.5,15,14);if(sousOf(e).includes(k))P.oval(x+14.5,y-16.5,3.6,3.6,'#20141a',1,'#ffffff')}}});
+    if(sousOf(e).length){P.oval(358,609,3.6,3.6,'#20141a',1,'#ffffff');P.text('Sous médicament contre la douleur :',368,612,9.5,{bold:true});P.text('cote = douleur ressentie malgré lui',368,624,9.5);P.text('(ajout au formulaire)',368,636,9.5,{color:'#555555'})}
     P.text('0',152,617,14,{bold:true,align:'center'});P.text('= Aucune douleur',167,617,14,{bold:true});P.text('10',152,637,14,{bold:true,align:'center'});P.text('= Pire douleur possible',167,637,14,{bold:true});
     P.text(`Nuit : nuit ${nuitDe(d)}`,92,667,8.5,{color:'#555555'});
     const nt=notesOf(e);if(nt){let l=wrap('Notes de la journée (ajout, hors formulaire) : '+nt,456,9);if(l.length>8){l=l.slice(0,8);l[7]=l[7].replace(/.{0,42}$/,'… (suite dans le PDF avec synthèse)')}l.forEach((t,i)=>P.text(t,92,684+i*12,9,{color:'#222222'}))}};
@@ -827,8 +829,9 @@ function buildSemaines(){
   const court=(s,w,z,b)=>{if(tw(s,z,b)<=w)return s;while(s.length>1&&tw(s+'…',z,b)>w)s=s.slice(0,-1);return s.trim()+'…'};
   const ent=l=>l.replace('(y compris votre emploi et les travaux ménagers)','(emploi, travaux ménagers)');
   const titre=(t,s)=>{P.add();P.text(t,M,44,15,{bold:true,color:ink});P.text(s,M,58,9.5,{color:'#444444'});P.text(`Nom : ${nom||'______________________________'}`,XR,44,9.5,{align:'right',color:ink})};
-  const pied=()=>{const y=P.H-24;P.text('Gravité',M,y,7,{bold:true,color:ink});COL.forEach((c,i)=>{P.rect(M+32+i*14,y-8,13,10.5,c);P.text(i,M+38.5+i*14,y,7,{bold:true,align:'center',color:CT(i)})});
-    P.rect(M+198,y-8,13,10.5,rose);P.text('Jour de saignement ou de spotting',M+215,y,7,{color:mut})};
+  const pied=pt=>{const y=P.H-24;P.text('Gravité',M,y,7,{bold:true,color:ink});COL.forEach((c,i)=>{P.rect(M+32+i*14,y-8,13,10.5,c);P.text(i,M+38.5+i*14,y,7,{bold:true,align:'center',color:CT(i)})});
+    P.rect(M+198,y-8,13,10.5,rose);P.text('Jour de saignement ou de spotting',M+215,y,7,{color:mut});
+    if(aS){P.rect(M+342,y-5.6,13,5.5,'#1f6f8b');let x=M+359;if(pt){P.text('et',x,y,7,{color:mut});P.oval(x+12,y-2.6,2.2,2.2,ink,.8,'#ffffff');x+=18}P.text('Sous médicament : douleur ressentie malgré lui',x,y,7,{color:mut})}};
   const carre=(x,y,w,h,v)=>{P.rect(x,y,w,h,COL[v])};
 
   /* Vue d'ensemble : la même grille de 10 à 0, toutes les journées côte à côte */
@@ -875,7 +878,7 @@ function buildSemaines(){
     P.text('10 = Pire douleur',M,y+7,7,{color:mut});P.text('possible',M+13.6,y+15,7,{color:mut});P.text('0 = Aucune',M,y+10*rh+4,7,{color:mut});P.text('douleur',M+9.7,y+10*rh+12,7,{color:mut});
     for(let v=10;v>=0;v--)P.text(v,X0-6,y+(10-v)*rh+10,8,{bold:true,align:'right',color:ink});
     w.days.forEach((d,i)=>{if(w.ok[i])HOR.forEach(([k],j)=>{const r=val(S.days[d],k),x=X0+i*dw+j*mw;for(let v=10;v>=0;v--){const yy=y+(10-v)*rh;
-      if(r===v){P.rect(x+2,yy+.8,mw-4,rh-1.6,COL[v],v<=1?'#8f887d':null);P.text(v,x+mw/2,yy+10.3,9,{bold:true,align:'center',color:CT(v)})}else P.text(v,x+mw/2,yy+10,7.5,{align:'center',color:'#b5a9ae'})}})});
+      if(r===v){P.rect(x+2,yy+.8,mw-4,rh-1.6,COL[v],v<=1?'#8f887d':null);P.text(v,x+mw/2,yy+10.3,9,{bold:true,align:'center',color:CT(v)});if(sousOf(S.days[d]).includes(k))P.oval(x+mw-4.4,yy+3.4,2.1,2.1,ink,.8,'#ffffff')}else P.text(v,x+mw/2,yy+10,7.5,{align:'center',color:'#b5a9ae'})}})});
     y+=11*rh;P.line(X0,y,XR,y,'#999999',.5);y+=2;
     if(aL){rangLieux(X0,dw,y,12,8.5,w.days,w.ok,6,7.2);y+=24}
     if(aS){P.text('Sous médicament',X0-6,y+8.6,8,{align:'right',color:ink});w.days.forEach((d,i)=>{if(w.ok[i])HOR.forEach(([k],j)=>{if(sousOf(S.days[d]).includes(k))P.rect(X0+i*dw+j*mw+2,y+3,mw-4,6,'#1f6f8b')})});y+=12;P.line(X0,y,XR,y,'#eee4e8',.4)}
@@ -890,7 +893,7 @@ function buildSemaines(){
     for(let i=0;i<=7;i++)P.line(X0+i*dw,y0,X0+i*dw,y,filet,.6);P.line(X0,y0,XR,y0,filet,.6);P.line(X0,y,XR,y,filet,.6);
 
     y=Math.max(y+18,412);P.text('Intensité, soulagement et entrave',M,y,12,{bold:true,color:ink});
-    if(!w.q){P.text(encours(w)?`Semaine en cours : questionnaire prévu le ${fmt(w.fin,{weekday:'long',day:'numeric',month:'long'})}.`:'Pas de questionnaire rempli pour cette semaine.',M,y+16,9,{color:mut});pied();return}
+    if(!w.q){P.text(encours(w)?`Semaine en cours : questionnaire prévu le ${fmt(w.fin,{weekday:'long',day:'numeric',month:'long'})}.`:'Pas de questionnaire rempli pour cette semaine.',M,y+16,9,{color:mut});pied(true);return}
     const e=S.days[w.q];P.text(`Rempli le ${fmt(w.q,{weekday:'long',day:'numeric',month:'long'})}. Porte sur la dernière semaine.${w.autres.length>2?` ${w.autres.length} autres remplis autour de cette date.`:w.autres.length?` Aussi rempli le ${w.autres.map(dm).join(' et le ')}.`:''}`,XR,y,8.5,{align:'right',color:mut});P.line(M,y+5,XR,y+5,filet,.6);y+=17;
     const ligne=(x,yy,lw,cw,h,l,k)=>{P.text(l,x,yy+h/2+2.8,8,{bold:true,color:ink});const r=val(e,k),pc=k==='soulagement';
       for(let n=0;n<=10;n++){const v=pc?n*10:n,cx=x+lw+n*cw;if(r===v){P.rect(cx+1.5,yy+1,cw-3,h-2,pc?bleu:COL[n],pc||n<=1?'#8f887d':null);P.text(v,cx+cw/2,yy+h/2+3.1,pc?8:9,{bold:true,align:'center',color:pc?ink:CT(n)})}else P.text(v,cx+cw/2,yy+h/2+2.8,7.5,{align:'center',color:'#a3969c'})}};
@@ -901,7 +904,7 @@ function buildSemaines(){
     a+=12;bornes(M,a,LG,CG,'Aucun soulagement','Soulagement complet');a+=3;ligne(M,a,LG,CG,18,'SOULAGEMENT (%)','soulagement');
     bornes(XD,b,LD,CD,'Aucune entrave','Entrave complète');b+=3;
     for(const[k,l]of ENT){ligne(XD,b,LD,CD,16.5,`${k}. ${ent(l)}`,k);b+=16.5}
-    P.text('Pain Research Group, MD Anderson Cancer Center, 1997',XR,P.H-24,7,{align:'right',color:mut});pied()};
+    P.text('Pain Research Group, MD Anderson Cancer Center, 1997',XR,P.H-24,7,{align:'right',color:mut});pied(true)};
 
   if(W.length>1){const g=Math.ceil(W.length/6),k=Math.ceil(W.length/g);for(let i=0;i<W.length;i+=k)ensemble(W.slice(i,i+k))}
   W.forEach(semaine);
